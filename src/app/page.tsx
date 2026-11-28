@@ -1,153 +1,154 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /* ════════════════════════════════════════════════════════════════
-   KNIGHT ANIMATION PLAYGROUND  —  single file, drop in src/app/page.tsx
-   Edit the CONFIG block below to plug in your sprite sheets.
+   NEWT TIMER  —  drop in src/app/page.tsx
+   Start  → timer counts up, Newt runs, parallax scrolls
+   Pause  → timer stops, Newt collapses, parallax freezes
+   Reset  → back to idle
+   Needs in /public: NewtIdle.png, NewtRunning2.png, NewtColapses.png,
+                     FirstLayer.png, SecondLayer.png, thirdLayer.png, fourthLayer.png
    ════════════════════════════════════════════════════════════════ */
 
 /* ── CONFIG ─────────────────────────────────────────────────── */
 
-/** Folder inside /public holding your sheets. "" = directly in public/, "/sprites" = public/sprites/ */
-const SPRITE_DIR = "knight-withArmour";
-/** Integer zoom for pixel art. */
-const SCALE = 4;
-/** Height of the knight himself inside a cell (the "character.size" in your JSON). */
-const CHAR_SIZE = 48;
-/** Page background behind everything, e.g. "url(/bg.jpg) center / cover". */
-const BACKGROUND = "linear-gradient(#2b3a67, #6b4a7a)";
-/** How dark the area OUTSIDE the box is (0 = none, 1 = black). */
-const DARKEN = 0.72;
-
-type Facing = "east" | "west";
-
-/** Where an animation lives in the image: row, and starting column (default 0). */
-type Cell = { row: number; col?: number };
-
-type Sheet = {
+type SheetConfig = {
   src: string;
-  cellWidth: number; // px, one cell in the source image
-  cellHeight: number;
-  columns: number; // columns in the whole image
-  rows: number; // rows in the whole image
-  at: Partial<Record<Facing, Cell>>; // where each direction's frames start
-  frames: number; // frames in the animation
+  columns: number;
+  rows: number;
+  frames: number; // read left→right, top→bottom
   fps: number;
+  loop: boolean; // false = play once, hold the last frame
 };
 
-type Outfit = "armoured" | "bare";
-
-type Action = {
-  id: string;
-  label: string;
-  loop: boolean; // true = repeats (click again to stop), false = plays once, then idle
-  sheet: Sheet;
-  bareSheet?: Sheet; // optional separate art once the armour is off
-  setsOutfit?: Outfit; // outfit applied when a one-shot finishes
+const RUNNING: SheetConfig = {
+  src: "/Newt/NewtRunning2.png",
+  columns: 4,
+  rows: 2,
+  frames: 8,
+  fps: 10,
+  loop: true,
+};
+const IDLE: SheetConfig = {
+  src: "/Newt/NewtIdle.png",
+  columns: 4,
+  rows: 2,
+  frames: 8,
+  fps: 6,
+  loop: true,
+};
+const COLLAPSE: SheetConfig = {
+  src: "/Newt/NewtColapses.png",
+  columns: 4,
+  rows: 2,
+  frames: 8,
+  fps: 8,
+  loop: false,
 };
 
-/** Builds a Sheet from the numbers in your spritesheet JSON (square cells). */
-const sheet = (o: {
-  file: string;
-  cell: number; // spritesheet.cell_size
-  columns: number; // spritesheet.columns
-  rows: number; // sheet height ÷ cell size
-  frames: number; // rows[n].frame_count
-  fps: number;
-  at: Sheet["at"];
-}): Sheet => ({
-  src: `${SPRITE_DIR}/${o.file}`,
-  cellWidth: o.cell,
-  cellHeight: o.cell,
-  columns: o.columns,
-  rows: o.rows,
-  frames: o.frames,
-  fps: o.fps,
-  at: o.at,
-});
-
-/* Walking sheet · 640×240 · 80px cells · 8 columns
-     row 0 = 8 rotations   row 1 = walk east (6)   row 2 = walk west (6) */
-const WALK_FILE = "knight-walking.png";
-const WALKING = sheet({
-  file: WALK_FILE, cell: 80, columns: 8, rows: 3, frames: 6, fps: 8,
-  at: { east: { row: 1 }, west: { row: 2 } },
-});
-/* Idle = a single still frame from the rotation row (index 2 = east, 6 = west). */
-const IDLE_SHEET = sheet({
-  file: WALK_FILE, cell: 80, columns: 8, rows: 3, frames: 1, fps: 1,
-  at: { east: { row: 0, col: 2 }, west: { row: 0, col: 6 } },
-});
-
-/* "Removing_the_Armour" file · 612×136 · 68px cells · 9 columns
-     row 0 = 8 rotations   row 1 = 9 frames facing east
-   NOTE: your JSON says this row is the PUSHUPS animation, so it's wired to Pushups. */
-const PUSHUPS = sheet({
-  file: "knight-doing-pushups.png", cell: 68, columns: 9, rows: 2, frames: 9, fps: 8,
-  at: { east: { row: 1 } },
-});
-
-/* Not generated yet → these show a placeholder until you add the files and fix the numbers. */
-const SHARPEN = sheet({
-  file: "sharpen.png", cell: 68, columns: 9, rows: 2, frames: 8, fps: 8,
-  at: { east: { row: 1 } },
-});
-const REMOVE_ARMOUR = sheet({
-  file: "knight-undress.png", // or keep "knight-undress.png" and rename my file to match
-  cell: 68, columns: 9, rows: 2,
-  frames: 9,   // was 8, which would cut off the final rogue frame
-  fps: 4,      // was 8; try 3 or 4
-  at: { east: { row: 1 } },
-});
-
-/** Plays when nothing else is. Not a button. */
-const IDLE: Action = { id: "idle", label: "Idle", loop: true, sheet: IDLE_SHEET };
-
-/** The buttons, in order. Copy an entry to add another. */
-const ACTIONS: Action[] = [
-  { id: "walking", label: "Walking", loop: true, sheet: WALKING },
-  { id: "pushups", label: "Pushups", loop: true, sheet: PUSHUPS },
-  { id: "sharpen", label: "Sharpen sword", loop: true, sheet: SHARPEN },
-  { id: "remove-armour", label: "Remove armour", loop: false, sheet: REMOVE_ARMOUR, setsOutfit: "bare" },
+/** Parallax layers, back → front. speed = px per second while running.
+ *  fourthLayer is the farthest, FirstLayer the closest to the camera. */
+const LAYERS = [
+  { src: "/Background/last.png", speed: 8 },
+  { src: "/Background/third.png", speed: 24 },
+  { src: "/Background/second.png", speed: 60 },
+  { src: "/Background/first.png", speed: 140 },
 ];
 
-/* ── Sprite player ──────────────────────────────────────────── */
+const STAGE_HEIGHT = 340; // px
+const SPRITE_HEIGHT = 120; // px, Newt on screen
+const GROUND_OFFSET = 24; // px, lift Newt so his feet sit on the ground art
 
-function SpriteView({
-  sheet,
-  facing,
-  loop,
-  label,
-  onDone,
+/* ── Parallax layer ─────────────────────────────────────────── */
+
+function ParallaxLayer({
+  src,
+  speed,
+  running,
+  z,
 }: {
-  sheet: Sheet;
-  facing: Facing;
-  loop: boolean;
-  label: string;
-  onDone?: () => void;
+  src: string;
+  speed: number;
+  running: boolean;
+  z: number;
 }) {
-  const [frame, setFrame] = useState(0);
-  const [status, setStatus] = useState<"loading" | "ready" | "missing">("loading");
+  const [tile, setTile] = useState<number | null>(null); // tile width in px at stage height
 
-  const onDoneRef = useRef(onDone);
-  useEffect(() => {
-    onDoneRef.current = onDone;
-  });
-
-  // Does the image file exist?
   useEffect(() => {
     let cancelled = false;
     const img = new Image();
-    img.onload = () => !cancelled && setStatus("ready");
-    img.onerror = () => !cancelled && setStatus("missing");
+    img.onload = () => {
+      if (cancelled) return;
+      setTile((img.naturalWidth / img.naturalHeight) * STAGE_HEIGHT);
+    };
+    img.src = src;
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+
+  // Scroll is driven by JS so it never depends on CSS animation support
+  // or the OS "reduce motion" setting. Offset is kept across pauses.
+  const el = useRef<HTMLDivElement>(null);
+  const offset = useRef(0);
+
+  useEffect(() => {
+    if (!tile || !running) return;
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = (now - last) / 1000;
+      last = now;
+      offset.current = (offset.current + speed * dt) % tile;
+      if (el.current) {
+        el.current.style.backgroundPosition = `${-offset.current}px 0`;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [tile, running, speed]);
+
+  if (!tile) return null;
+
+  return (
+    <div
+      ref={el}
+      className="nt-layer"
+      aria-hidden="true"
+      style={{
+        zIndex: z,
+        backgroundImage: `url(${src})`,
+        backgroundSize: `${tile}px 100%`,
+      }}
+    />
+  );
+}
+
+/* ── Sprite ─────────────────────────────────────────────────── */
+
+function Sprite({ sheet, label }: { sheet: SheetConfig; label: string }) {
+  const [frame, setFrame] = useState(0);
+  const [aspect, setAspect] = useState<number | null>(null);
+  const [missing, setMissing] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const img = new Image();
+    img.onload = () => {
+      if (cancelled) return;
+      setAspect(
+        img.naturalWidth / sheet.columns / (img.naturalHeight / sheet.rows),
+      );
+    };
+    img.onerror = () => !cancelled && setMissing(true);
     img.src = sheet.src;
     return () => {
       cancelled = true;
     };
-  }, [sheet.src]);
+  }, [sheet.src, sheet.columns, sheet.rows]);
 
-  // Frame clock (also drives the placeholder so one-shots still finish).
   useEffect(() => {
     const frameMs = 1000 / sheet.fps;
     let raf = 0;
@@ -156,197 +157,211 @@ function SpriteView({
     const tick = (now: number) => {
       if (start === null) start = now;
       const n = Math.floor((now - start) / frameMs);
-      if (!loop && n >= sheet.frames) {
-        setFrame(sheet.frames - 1);
-        onDoneRef.current?.();
-        return;
-      }
-      const next = n % sheet.frames;
+      const next = sheet.loop
+        ? n % sheet.frames
+        : Math.min(n, sheet.frames - 1);
       if (next !== shown) {
         shown = next;
         setFrame(next);
       }
-      raf = requestAnimationFrame(tick);
+      if (sheet.loop || n < sheet.frames - 1) {
+        raf = requestAnimationFrame(tick);
+      }
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [sheet.fps, sheet.frames, loop]);
+  }, [sheet.fps, sheet.frames, sheet.loop]);
 
-  const w = sheet.cellWidth * SCALE;
-  const h = sheet.cellHeight * SCALE;
-
-  // Pick the row for this direction; if only the opposite direction exists, mirror it.
-  const direct = sheet.at[facing];
-  const other = sheet.at[facing === "east" ? "west" : "east"];
-  const loc: Cell = direct ?? other ?? { row: 0 };
-  const flip = !direct && !!other;
-
-  if (status === "ready") {
+  if (missing) {
     return (
-      <div
-        role="img"
-        aria-label={label}
-        style={{
-          width: w,
-          height: h,
-          backgroundImage: `url(${sheet.src})`,
-          backgroundRepeat: "no-repeat",
-          backgroundSize: `${sheet.columns * w}px ${sheet.rows * h}px`,
-          backgroundPosition: `${-((loc.col ?? 0) + frame) * w}px ${-loc.row * h}px`,
-          imageRendering: "pixelated",
-          transform: flip ? "scaleX(-1)" : undefined,
-        }}
-      />
+      <div className="nt-missing" style={{ height: SPRITE_HEIGHT }}>
+        Add {sheet.src} to the public folder
+      </div>
     );
   }
 
-  // Placeholder until the sprite file exists.
+  const col = frame % sheet.columns;
+  const row = Math.floor(frame / sheet.columns);
+  const x = sheet.columns > 1 ? (col / (sheet.columns - 1)) * 100 : 0;
+  const y = sheet.rows > 1 ? (row / (sheet.rows - 1)) * 100 : 0;
+
   return (
     <div
       role="img"
-      aria-label={`${label} (placeholder)`}
+      aria-label={label}
       style={{
-        width: w,
-        height: h,
-        border: "2px dashed #f6c453",
-        background: "rgba(246,196,83,.12)",
-        color: "#f6c453",
-        fontSize: 11,
-        lineHeight: 1.6,
-        textAlign: "center",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        padding: 8,
-        boxSizing: "border-box",
-        wordBreak: "break-all",
+        height: SPRITE_HEIGHT,
+        width: aspect ? SPRITE_HEIGHT * aspect : SPRITE_HEIGHT,
+        backgroundImage: `url(${sheet.src})`,
+        backgroundRepeat: "no-repeat",
+        backgroundSize: `${sheet.columns * 100}% ${sheet.rows * 100}%`,
+        backgroundPosition: `${x}% ${y}%`,
+        imageRendering: "pixelated",
+        visibility: aspect ? "visible" : "hidden",
       }}
-    >
-      <span>{label}</span>
-      <span style={{ color: "#fff" }}>
-        {frame + 1}/{sheet.frames}
-      </span>
-      <span style={{ opacity: 0.7 }}>{status === "missing" ? `add ${sheet.src}` : "loading…"}</span>
-    </div>
+    />
   );
+}
+
+/* ── Timer ──────────────────────────────────────────────────── */
+
+function useStopwatch() {
+  const [elapsed, setElapsed] = useState(0);
+  const [running, setRunning] = useState(false);
+  const base = useRef(0);
+  const startedAt = useRef(0);
+
+  useEffect(() => {
+    if (!running) return;
+    startedAt.current = performance.now();
+    let raf = 0;
+    const tick = () => {
+      setElapsed(base.current + (performance.now() - startedAt.current));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      base.current += performance.now() - startedAt.current;
+    };
+  }, [running]);
+
+  const start = useCallback(() => setRunning(true), []);
+  const pause = useCallback(() => setRunning(false), []);
+  const reset = useCallback(() => {
+    base.current = 0;
+    setElapsed(0);
+    setRunning(false);
+  }, []);
+
+  return { elapsed, running, start, pause, reset };
+}
+
+function format(ms: number) {
+  const total = Math.floor(ms / 10);
+  const cs = total % 100;
+  const s = Math.floor(total / 100) % 60;
+  const m = Math.floor(total / 6000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return { main: `${pad(m)}:${pad(s)}`, cs: pad(cs) };
 }
 
 /* ── Page ───────────────────────────────────────────────────── */
 
-const ALL: Action[] = [IDLE, ...ACTIONS];
-const TALLEST_CELL =
-  Math.max(...ALL.flatMap((a) => [a.sheet.cellHeight, a.bareSheet?.cellHeight ?? 0])) * SCALE;
-/* The knight's feet rest on the ground line (top of the ground = 82% of the box). */
-const FEET_Y = (CHAR_SIZE * SCALE) / 2;
-const STAGE_MIN_HEIGHT = Math.ceil((FEET_Y + TALLEST_CELL / 2) / 0.78);
-
 const CSS = `
-.kn-stage{position:relative;z-index:1;width:100%;aspect-ratio:16/9;overflow:hidden;
-  background:#1d2233;border:4px solid #e9e2d0;
-  /* the huge spread darkens everything outside the box */
-  box-shadow:0 0 0 200vmax rgba(0,0,0,${DARKEN})}
-.kn-ground{position:absolute;left:0;right:0;bottom:0;height:18%;background:#3b2f4a;border-top:4px solid #e9e2d0}
-/* cells are centred on the knight, so centre the cell and nudge up by half his height */
-.kn-actor{position:absolute;left:50%;top:calc(82% - ${FEET_Y}px);transform:translate(-50%,-50%)}
-.kn-controls{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
-.kn-btn{font:inherit;font-size:12px;padding:12px 16px;color:#f3efe2;background:#1d2233;
-  border:3px solid #e9e2d0;box-shadow:4px 4px 0 #000;cursor:pointer}
-.kn-btn:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:5px 5px 0 #000}
-.kn-btn:active:not(:disabled){transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
-.kn-btn[data-active]{background:#f6c453;color:#14161f;border-color:#f6c453}
-.kn-btn[data-quiet]{opacity:.75}
-.kn-btn:disabled{opacity:.4;cursor:not-allowed}
-.kn-btn:focus-visible{outline:3px solid #f6c453;outline-offset:3px}
+:root{--ink:#14161f;--panel:#1d2233;--line:#e9e2d0;--text:#f3efe2;--gold:#f6c453}
+html,body{margin:0;background:var(--ink)}
+.nt-page{min-height:100svh;display:grid;place-items:center;padding:16px;box-sizing:border-box;
+  background:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 2px,transparent 2px 4px),
+    var(--ink);
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--text)}
+.nt-card{width:100%;max-width:1000px;display:flex;flex-direction:column;gap:20px}
+
+/* stage */
+.nt-stage{position:relative;height:${STAGE_HEIGHT}px;overflow:hidden;background:var(--panel);
+  border:4px solid var(--line);box-shadow:6px 6px 0 #000;isolation:isolate}
+.nt-layer{position:absolute;inset:0;background-repeat:repeat-x;image-rendering:pixelated}
+.nt-actor{position:absolute;left:0;right:0;bottom:${GROUND_OFFSET}px;z-index:10;
+  display:flex;justify-content:center;pointer-events:none}
+
+/* panel under the stage, same frame language */
+.nt-panel{background:var(--panel);border:4px solid var(--line);box-shadow:6px 6px 0 #000;
+  padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.nt-clock{font-size:64px;font-weight:700;letter-spacing:.02em;line-height:1;
+  font-variant-numeric:tabular-nums}
+.nt-clock small{font-size:28px;opacity:.65;margin-left:4px}
+.nt-state{font-size:14px;opacity:.8}
+.nt-controls{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.nt-btn{font:inherit;font-size:14px;padding:12px 22px;color:var(--text);background:var(--ink);
+  border:3px solid var(--line);box-shadow:4px 4px 0 #000;cursor:pointer}
+.nt-btn:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:5px 5px 0 #000}
+.nt-btn:active:not(:disabled){transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+.nt-btn[data-primary]{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.nt-btn:disabled{opacity:.4;cursor:not-allowed}
+.nt-btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.nt-missing{display:grid;place-items:center;padding:16px;border:2px dashed var(--gold);
+  color:var(--gold);font-size:12px;text-align:center}
+@media (prefers-reduced-motion:reduce){.nt-btn{transition:none}}
+@media (max-width:480px){.nt-clock{font-size:48px}.nt-clock small{font-size:22px}}
 `;
 
 export default function Page() {
-  const [outfit, setOutfit] = useState<Outfit>("armoured");
-  const [facing, setFacing] = useState<Facing>("east");
-  const [current, setCurrent] = useState({ id: IDLE.id, run: 0 }); // `run` restarts the animation
+  const { elapsed, running, start, pause, reset } = useStopwatch();
+  const t = format(elapsed);
 
-  const action = ALL.find((a) => a.id === current.id) ?? IDLE;
-  const sheet = outfit === "bare" && action.bareSheet ? action.bareSheet : action.sheet;
-  const busy = !action.loop; // a one-shot is playing
-
-  const play = (id: string) => setCurrent((c) => ({ id, run: c.run + 1 }));
-
-  const onDone = () => {
-    if (action.setsOutfit) setOutfit(action.setsOutfit);
-    play(IDLE.id);
-  };
-
-  const onButton = (a: Action) => {
-    if (a.loop && current.id === a.id) play(IDLE.id); // looping actions toggle
-    else play(a.id);
-  };
+  // idle before the first start, running while counting, collapsed when paused
+  const mode = running ? "running" : elapsed > 0 ? "collapse" : "idle";
+  const sheet = { running: RUNNING, collapse: COLLAPSE, idle: IDLE }[mode];
+  const label = {
+    running: "Newt running",
+    collapse: "Newt collapsed",
+    idle: "Newt idle",
+  }[mode];
 
   return (
-    <main
-      style={{
-        minHeight: "100svh",
-        display: "grid",
-        placeItems: "center",
-        padding: 16,
-        overflow: "hidden",
-        background: BACKGROUND,
-        fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-      }}
-    >
+    <main className="nt-page">
       <style>{CSS}</style>
 
-      <div style={{ width: "100%", maxWidth: 768, display: "flex", flexDirection: "column", gap: 28 }}>
-        <div className="kn-stage" style={{ minHeight: STAGE_MIN_HEIGHT }} aria-live="polite">
-          <div className="kn-ground" />
-          <div className="kn-actor">
-            <SpriteView
-              key={`${current.id}-${outfit}-${facing}-${current.run}`}
-              sheet={sheet}
-              facing={facing}
-              loop={action.loop}
-              label={action.label}
-              onDone={busy ? onDone : undefined}
+      <div className="nt-card">
+        <div className="nt-stage">
+          {LAYERS.map((l, i) => (
+            <ParallaxLayer
+              key={l.src}
+              src={l.src}
+              speed={l.speed}
+              running={running}
+              z={i + 1}
             />
+          ))}
+          <div className="nt-actor">
+            {/* key restarts the animation whenever the sheet changes */}
+            <Sprite key={mode} sheet={sheet} label={label} />
           </div>
         </div>
 
-        <div className="kn-controls">
-          {ACTIONS.map((a) => {
-            const active = current.id === a.id;
-            const alreadyDone = a.setsOutfit !== undefined && a.setsOutfit === outfit;
-            return (
+        <div className="nt-panel">
+          <div className="nt-clock" role="timer" aria-live="off">
+            {t.main}
+            <small>.{t.cs}</small>
+          </div>
+          <div className="nt-state" aria-live="polite">
+            {running
+              ? "Newt is running"
+              : elapsed > 0
+                ? "Paused"
+                : "Ready when you are"}
+          </div>
+
+          <div className="nt-controls">
+            {running ? (
               <button
-                key={a.id}
                 type="button"
-                className="kn-btn"
-                aria-pressed={a.loop ? active : undefined}
-                data-active={active || undefined}
-                disabled={busy || alreadyDone}
-                onClick={() => onButton(a)}
+                className="nt-btn"
+                data-primary
+                onClick={pause}
               >
-                {alreadyDone ? "Armour off" : a.label}
+                Pause
               </button>
-            );
-          })}
-          <button
-            type="button"
-            className="kn-btn"
-            disabled={busy}
-            onClick={() => setFacing((f) => (f === "east" ? "west" : "east"))}
-          >
-            Turn around
-          </button>
-          <button
-            type="button"
-            className="kn-btn"
-            data-quiet
-            onClick={() => {
-              setOutfit("armoured");
-              setFacing("east");
-              play(IDLE.id);
-            }}
-          >
-            Reset
-          </button>
+            ) : (
+              <button
+                type="button"
+                className="nt-btn"
+                data-primary
+                onClick={start}
+              >
+                {elapsed > 0 ? "Resume" : "Start"}
+              </button>
+            )}
+            <button
+              type="button"
+              className="nt-btn"
+              onClick={reset}
+              disabled={elapsed === 0 && !running}
+            >
+              Reset
+            </button>
+          </div>
         </div>
       </div>
     </main>
