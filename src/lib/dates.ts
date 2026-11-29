@@ -1,25 +1,41 @@
+// All dates are local "YYYY-MM-DD" strings (what the API stores). Weeks start on Monday.
 const pad = (n: number) => String(n).padStart(2, "0");
 
-// The visitor's local calendar day as "YYYY-MM-DD". Browser-only: the server runs in UTC.
-export const localDateKey = (d: Date = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const toStr = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const fromStr = (s: string) => {
+  const [y, m, d] = s.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+export const today = () => toStr(new Date());
 
-export function fmtMinutes(total: number) {
-  const h = Math.floor(total / 60);
-  const m = total % 60;
-  if (h === 0) return `${m}m`;
-  return m ? `${h}h ${m}m` : `${h}h`;
-}
+export const addDays = (s: string, n: number) => {
+  const d = fromStr(s);
+  d.setDate(d.getDate() + n);
+  return toStr(d);
+};
+export const addMonths = (s: string, n: number) => {
+  const d = fromStr(`${s.slice(0, 8)}01`);
+  d.setMonth(d.getMonth() + n);
+  return toStr(d);
+};
+export const startOfWeek = (s: string) => addDays(s, -((fromStr(s).getDay() + 6) % 7));
+export const startOfMonth = (s: string) => `${s.slice(0, 8)}01`;
+export const monthGridStart = (s: string) => startOfWeek(startOfMonth(s));
 
-export const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-export const WEEKDAYS_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+export const dayLabel = (s: string, opts: Intl.DateTimeFormatOptions) =>
+  fromStr(s).toLocaleDateString("en-GB", opts);
 
-// A month as a Monday-first grid padded to whole weeks. `m` is 0-11; each cell's key is a local "YYYY-MM-DD".
-export function monthGrid(y: number, m: number) {
-  const lead = (new Date(y, m, 1).getDay() + 6) % 7;
-  const days = new Date(y, m + 1, 0).getDate();
-  const total = Math.ceil((lead + days) / 7) * 7;
-  return Array.from({ length: total }, (_, i) => {
-    const d = new Date(y, m, 1 - lead + i);
-    return { key: localDateKey(d), day: d.getDate(), inMonth: d.getMonth() === m };
-  });
-}
+/** local-day bounds as ISO timestamps, for the sessions stats query */
+export const dayStartISO = (s: string) => fromStr(s).toISOString();
+export const dayEndISO = (s: string) => {
+  const d = fromStr(s);
+  d.setHours(23, 59, 59, 999);
+  return d.toISOString();
+};
+
+/** "16:00" -> "4:00 PM" */
+export const fmtTime = (t: string) => {
+  const [h, m] = t.split(":").map(Number);
+  return `${h % 12 || 12}:${pad(m)} ${h < 12 ? "AM" : "PM"}`;
+};

@@ -1,0 +1,109 @@
+import { and, eq, gte, lte, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { focusSessions, tasks } from "@/db/schema";
+import {
+  badRequest, conflict, isUniqueViolation, isUuid, readJson, requireUser, unauthorized,
+} from "@/lib/api";
+import { BREAK_MS, FOCUS_MS, getActiveSession, serializeSession } from "@/lib/timer";
+
+// GET /api/sessions?from=<ISO>&to=<ISO>
+// -> { active, justFinished, serverNow, stats? }
+//   active:       the running/paused session (restore the timer after a refresh)
+//   justFinished: a session that ran out while the tab was closed (play Newt's
+//                 collapse, offer the break)
+//   stats:        completed focus sessions that ended in [from, to] - pass the
+//                 start/end of the user's local day/week as ISO timestamps
+export async function GET(req: Request) {
+  const user = await requireUser();
+  if (!user) return unauthorized();
+
+  const q = new URL(req.url).searchParams;
+  const from = q.get("from") ? new Date(q.get("from")!) : null;
+  const to = q.get("to") ? new Date(q.get("to")!) : null;
+  if ((from && Number.isNaN(from.getTime())) || (to && Number.isNaN(to.getTime())))
+    return badRequest("from/to must be ISO timestamps");
+
+  const now = new Date();
+  const { active, justFinished } = await getActiveSession(user.id, now);
+
+  let stats: {
+    focusSessions: number;
+    focusMs: number;
+    byTask: { taskId: string | null; sessions: number; focusMs: number }[];
+  } | undefined;
+
+  if (from && to) {
+    const rows = await db
+      .select({
+        taskId: focusSessions.taskId,
+        sessions: sql<number>`count(*)::int`,
+        focusMs: sql<number>`coalesce(sum(${focusSessions.plannedMs}), 0)::int`,
+      })
+      .from(focusSessions)
+      .where(
+        and(
+          eq(focusSessions.userId, user.id),
+          eq(focusSessions.kind, "focus"),
+          eq(focusSessions.status, "completed"),
+          gte(focusSessions.endedAt, from),
+          lte(focusSessions.endedAt, to),
+        ),
+      )
+      .groupBy(focusSessions.taskId);
+    stats = {
+      focusSessions: rows.reduce((n, r) => n + r.sessions, 0),
+      focusMs: rows.reduce((n, r) => n + r.focusMs, 0),
+      byTask: rows,
+    };
+  }
+
+  return Response.json({ active, justFinished, serverNow: now.toISOString(), stats });
+}
+
+// POST { kind?: "focus" | "break", taskId? }  -> starts a 25 min focus (default) or 5 min break
+export async function POST(req: Request) {
+  const user = await requireUser();
+  if (!user) return unauthorized();
+
+  const body = (await readJson(req)) ?? {};
+  if (body.kind != null && body.kind !== "focus" && body.kind !== "break")
+    return badRequest("kind must be focus or break");
+  const kind = body.kind === "break" ? "break" : "focus";
+
+  let taskId: string | null = null;
+  if (body.taskId != null) {
+    if (kind === "break") return badRequest("a break cannot be linked to a task");
+    if (!isUuid(body.taskId)) return badRequest("taskId must be a uuid");
+    const [t] = await db
+      .select({ id: tasks.id })
+      .from(tasks)
+      .where(and(eq(tasks.id, body.taskId), eq(tasks.userId, user.id)));
+    if (!t) return badRequest("task not found");
+    taskId = t.id;
+  }
+
+  // finish a session that silently ran out, then refuse if another is still active
+  const { active } = await getActiveSession(user.id);
+  if (active) return conflict("A session is already active", { active });
+
+  try {
+    const [row] = await db
+      .insert(focusSessions)
+      .values({
+        userId: user.id,
+        taskId,
+        kind,
+        status: "running",
+        plannedMs: kind === "break" ? BREAK_MS : FOCUS_MS,
+      })
+      .returning();
+    return Response.json({ session: serializeSession(row, []) }, { status: 201 });
+  } catch (e) {
+    // two tabs racing: the partial unique index lets only one win
+    if (isUniqueViolation(e)) {
+      const { active: other } = await getActiveSession(user.id);
+      return conflict("A session is already active", { active: other });
+    }
+    throw e;
+  }
+}

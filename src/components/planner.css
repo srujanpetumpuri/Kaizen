@@ -1,0 +1,78 @@
+/* Planner: task box, calendar views, goals. Same pixel look as the timer panel. */
+.pl-panel{background:var(--panel);border:4px solid var(--line);box-shadow:6px 6px 0 #000;padding:16px;
+  display:flex;flex-direction:column;gap:14px;color:var(--text);
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.pl-stack{display:flex;flex-direction:column;gap:14px}
+.pl-auth{display:flex;justify-content:flex-end;align-items:center;gap:10px;font-size:13px;min-height:42px}
+
+.pl-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pl-range{flex:1;text-align:center;font-size:14px;min-width:140px}
+.pl-select,.pl-input,.pl-date,.pl-num{font:inherit;font-size:13px;color:var(--text);background:var(--ink);
+  border:3px solid var(--line);padding:8px 10px;border-radius:0;color-scheme:dark}
+.pl-input{flex:1;min-width:0}
+.pl-select{cursor:pointer}
+.pl-date{padding:3px 6px;font-size:12px;border-width:2px}
+.pl-num{width:70px}
+.pl-unit{flex:0 1 170px}
+.pl-input:focus-visible,.pl-select:focus-visible,.pl-date:focus-visible,.pl-num:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.nt-btn.pl-small{padding:6px 12px;font-size:13px}
+
+.pl-add{display:flex;gap:8px}
+.pl-tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pl-tab{font:inherit;font-size:13px;color:var(--text);background:var(--ink);border:3px solid var(--line);padding:6px 14px;cursor:pointer}
+.pl-tab[data-on]{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.pl-count{margin-left:auto;font-size:12px;opacity:.7}
+
+.pl-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pl-task{display:flex;align-items:center;gap:10px;background:var(--ink);border:3px solid var(--line);padding:8px 10px}
+.pl-task[data-done] .pl-title{text-decoration:line-through;opacity:.5}
+.pl-title{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+.pl-time{color:var(--gold);margin-right:8px}
+.pl-check{flex:none;position:relative;width:22px;height:22px;padding:0;background:var(--panel);border:3px solid var(--line);cursor:pointer}
+.pl-check[data-on]{background:var(--gold);border-color:var(--gold)}
+.pl-check[data-on]::after{content:"";position:absolute;inset:3px;background:var(--ink)}
+.pl-actions{display:flex;gap:4px;align-items:center;flex:none}
+.pl-icon{font:inherit;font-size:13px;line-height:1;width:26px;height:26px;padding:0;color:var(--text);
+  background:var(--panel);border:2px solid var(--line);cursor:pointer}
+.pl-icon:hover{background:var(--gold);color:var(--ink)}
+.pl-icon:focus-visible,.pl-check:focus-visible,.pl-tab:focus-visible,.pl-cell:focus-visible,.pl-dayhead:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.pl-empty{margin:0;font-size:13px;opacity:.7;text-align:center;padding:10px}
+.pl-h{margin:0;font-size:14px;color:var(--gold)}
+.pl-focus{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--gold);border:2px dashed var(--gold);padding:4px 8px}
+
+/* week */
+.pl-week{display:grid;grid-template-columns:repeat(7,minmax(170px,1fr));gap:8px;overflow-x:auto;padding-bottom:6px}
+.pl-daycol{display:flex;flex-direction:column;gap:8px;border:3px solid var(--line);padding:8px;background:var(--ink);min-height:170px}
+.pl-daycol[data-today]{border-color:var(--gold)}
+.pl-dayhead{font:inherit;font-size:13px;color:var(--text);background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.pl-dayhead b{color:var(--gold)}
+.pl-daycol .pl-task{background:var(--panel);border-width:2px;padding:4px 6px;flex-wrap:wrap;gap:4px}
+.pl-daycol .pl-title{font-size:12px}
+.pl-daycol .pl-icon{width:22px;height:22px;font-size:12px}
+.pl-daycol .pl-input{padding:4px 6px;font-size:12px;border-width:2px}
+.pl-daycol .nt-btn.pl-small{padding:2px 8px}
+
+/* month */
+.pl-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.pl-wd{text-align:center;font-size:11px;opacity:.7}
+.pl-cell{font:inherit;color:var(--text);text-align:left;display:flex;flex-direction:column;gap:2px;min-height:84px;
+  padding:4px 6px;background:var(--ink);border:2px solid var(--line);cursor:pointer;overflow:hidden}
+.pl-cell:hover{border-color:var(--gold)}
+.pl-cell[data-dim]{opacity:.4}
+.pl-cell[data-today]{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
+.pl-cell b{font-size:12px}
+.pl-chip{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--panel);padding:1px 3px}
+.pl-chip[data-done]{text-decoration:line-through;opacity:.5}
+.pl-more{font-size:10px;opacity:.7}
+.pl-badge{margin-top:auto;font-size:10px;color:var(--gold)}
+@media (max-width:600px){.pl-cell{min-height:56px}.pl-chip,.pl-more{display:none}}
+
+/* goals */
+.pl-goals{display:flex;flex-direction:column;gap:10px;border-top:3px dashed var(--line);padding-top:14px}
+.pl-goalform{display:flex;gap:8px;flex-wrap:wrap}
+.pl-goal{background:var(--ink);border:3px solid var(--line);padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.pl-goalrow{display:flex;gap:8px;align-items:center}
+.pl-goal small{font-size:12px;opacity:.8}
+.pl-bar{height:14px;border:3px solid var(--line);background:var(--panel)}
+.pl-bar i{display:block;height:100%;background:var(--gold)}
+.pl-goal[data-done] .pl-bar i{background:#7bd88f}

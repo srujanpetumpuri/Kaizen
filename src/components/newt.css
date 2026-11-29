@@ -1,0 +1,155 @@
+:root {
+  --ink: #14161f;
+  --panel: #1d2233;
+  --line: #e9e2d0;
+  --text: #f3efe2;
+  --gold: #f6c453;
+}
+html,
+body {
+  margin: 0;
+  background: var(--ink);
+}
+.nt-page {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  box-sizing: border-box;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.025) 0 2px,
+      transparent 2px 4px
+    ),
+    var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+}
+.nt-card {
+  width: 100%;
+  max-width: 1000px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* stage */
+.nt-stage {
+  position: relative;
+  height: 340px;
+  overflow: hidden;
+  background: var(--panel);
+  border: 4px solid var(--line);
+  box-shadow: 6px 6px 0 #000;
+  isolation: isolate;
+}
+.nt-layer {
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat-x;
+  image-rendering: pixelated;
+}
+/* spider: parked off-screen left; slides in behind Newt while he runs */
+.nt-chaser {
+  position: absolute;
+  bottom: 24px;
+  right: calc(50% + 90px);
+  z-index: 9;
+  pointer-events: none;
+  transform: translateX(calc(-50vw - 100%));
+  transition: transform 2s ease-in;
+}
+.nt-chaser[data-active] {
+  transform: translateX(0);
+  transition: transform 5s cubic-bezier(0.3, 0.1, 0.3, 1);
+}
+.nt-actor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* timer panel */
+.nt-panel {
+  background: var(--panel);
+  border: 4px solid var(--line);
+  box-shadow: 6px 6px 0 #000;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.nt-clock {
+  font-size: 64px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.nt-state {
+  font-size: 14px;
+  opacity: 0.8;
+}
+.nt-controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.nt-btn {
+  font: inherit;
+  font-size: 14px;
+  padding: 12px 22px;
+  color: var(--text);
+  background: var(--ink);
+  border: 3px solid var(--line);
+  box-shadow: 4px 4px 0 #000;
+  cursor: pointer;
+}
+.nt-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 #000;
+}
+.nt-btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 #000;
+}
+.nt-btn[data-primary] {
+  background: var(--gold);
+  color: var(--ink);
+  border-color: var(--gold);
+}
+.nt-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.nt-btn:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+.nt-missing {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  border: 2px dashed var(--gold);
+  color: var(--gold);
+  font-size: 12px;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nt-btn {
+    transition: none;
+  }
+}
+@media (max-width: 480px) {
+  .nt-clock {
+    font-size: 48px;
+  }
+}
