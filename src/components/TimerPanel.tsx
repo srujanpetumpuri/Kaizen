@@ -1,4 +1,6 @@
 "use client";
+import { Pause, Play, RotateCcw, SkipForward } from "lucide-react";
+import type { ReactNode } from "react";
 import type { useTimer } from "@/hooks/useTimer";
 import type { FocusTask } from "./Planner";
 
@@ -9,6 +11,56 @@ const mmss = (ms: number) => {
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 };
 
+const ICON = {
+  size: 22,
+  strokeWidth: 3,
+  strokeLinecap: "square",
+  strokeLinejoin: "miter",
+} as const;
+
+function IconButton({
+  label,
+  primary,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  primary?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className="nt-btn nt-icon"
+      data-primary={primary || undefined}
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** The big countdown. Rendered inside the animation stage (NewtStage overlay). */
+export function TimerClock({ timer }: { timer: Timer }) {
+  return (
+    <div
+      className="nt-clock"
+      data-kind={timer.kind}
+      role="timer"
+      aria-live="off"
+    >
+      {mmss(timer.remaining)}
+    </div>
+  );
+}
+
+/** Slim strip under the stage: status, controls, sessions today. */
 export function TimerPanel({
   timer,
   focusTask,
@@ -18,40 +70,68 @@ export function TimerPanel({
   focusTask: FocusTask | null;
   onClearFocus: () => void;
 }) {
-  const { kind, status, remaining, pauses, sessionsToday, start, pause, resume, reset } = timer;
+  const { kind, status, pauses, sessionsToday, start, pause, resume, reset } =
+    timer;
 
   const label =
     kind === "break"
-      ? status === "paused" ? "Break paused" : "Break time, rest up"
-      : status === "running" ? "Newt is running"
-      : status === "paused" ? `Paused${pauses > 1 ? ` (${pauses}×)` : ""}`
-      : "Ready for a 25 min focus";
+      ? status === "paused"
+        ? "Break paused"
+        : "Break time, rest up"
+      : status === "running"
+        ? "Newt is running"
+        : status === "paused"
+          ? `Paused${pauses > 1 ? ` (${pauses}×)` : ""}`
+          : "Ready for a 25 min focus";
 
   return (
     <div className="nt-panel">
-      <div className="nt-clock" role="timer" aria-live="off">{mmss(remaining)}</div>
-      <div className="nt-state" aria-live="polite">{label}</div>
+      <span className="nt-state" aria-live="polite">
+        {label}
+      </span>
 
       {focusTask && kind === "focus" && status === "idle" && (
         <div className="pl-focus">
           Focusing on: {focusTask.title}
-          <button type="button" className="pl-icon" onClick={onClearFocus} aria-label="Clear focus task">✕</button>
+          <button
+            type="button"
+            className="pl-icon"
+            onClick={onClearFocus}
+            aria-label="Clear focus task"
+          >
+            ✕
+          </button>
         </div>
       )}
 
       <div className="nt-controls">
         {status === "running" ? (
-          <button type="button" className="nt-btn" data-primary onClick={pause}>Pause</button>
-        ) : status === "paused" ? (
-          <button type="button" className="nt-btn" data-primary onClick={resume}>Resume</button>
+          <IconButton label="Pause" primary onClick={pause}>
+            <Pause {...ICON} />
+          </IconButton>
         ) : (
-          <button type="button" className="nt-btn" data-primary onClick={start}>Start</button>
+          <IconButton
+            label={status === "paused" ? "Resume" : "Start"}
+            primary
+            onClick={status === "paused" ? resume : start}
+          >
+            <Play {...ICON} />
+          </IconButton>
         )}
-        <button type="button" className="nt-btn" onClick={reset} disabled={status === "idle"}>
-          {kind === "break" ? "Skip break" : "Reset"}
-        </button>
+        <IconButton
+          label={kind === "break" ? "Skip break" : "Reset"}
+          onClick={reset}
+          disabled={status === "idle"}
+        >
+          {kind === "break" ? (
+            <SkipForward {...ICON} />
+          ) : (
+            <RotateCcw {...ICON} />
+          )}
+        </IconButton>
       </div>
-      <div className="nt-state">Sessions today: {sessionsToday}</div>
+
+      <span className="nt-state">Sessions today: {sessionsToday}</span>
     </div>
   );
 }

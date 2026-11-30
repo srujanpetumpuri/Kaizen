@@ -5,7 +5,7 @@ import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { useTimer } from "@/hooks/useTimer";
 import { NewtStage, type NewtMode } from "@/components/NewtStage";
-import { TimerPanel } from "@/components/TimerPanel";
+import { TimerClock, TimerPanel } from "@/components/TimerPanel";
 import { AuthBar } from "@/components/AuthBar";
 import { Planner, type FocusTask } from "@/components/Planner";
 
@@ -27,11 +27,28 @@ export default function Page() {
 
   return (
     <main className="nt-page">
+      {/* whole-page background; the second path is a fallback if the file sits in /public directly */}
+      <div
+        className="nt-backdrop"
+        aria-hidden="true"
+        style={{
+          backgroundImage:
+            "url(/Background/wide_forest.png), url(/wide_forest.png)",
+        }}
+      />
       <div className="nt-card">
         <AuthBar user={data?.user ?? null} pending={isPending} />
-        <NewtStage mode={mode} />
-        <TimerPanel timer={timer} focusTask={focusTask} onClearFocus={() => setFocusTask(null)} />
-        <Planner signedIn={signedIn} pending={isPending} onFocus={setFocusTask} />
+        <NewtStage mode={mode} overlay={<TimerClock timer={timer} />} />
+        <TimerPanel
+          timer={timer}
+          focusTask={focusTask}
+          onClearFocus={() => setFocusTask(null)}
+        />
+        <Planner
+          signedIn={signedIn}
+          pending={isPending}
+          onFocus={setFocusTask}
+        />
       </div>
     </main>
   );

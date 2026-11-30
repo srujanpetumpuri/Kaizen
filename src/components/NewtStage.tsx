@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /* Newt animation + parallax background (moved out of page.tsx, unchanged logic).
    Needs in /public: Newt/NewtIdle.png, NewtRunning2.png, NewtColapses.png
@@ -40,7 +40,7 @@ const COLLAPSE: SheetConfig = {
 };
 /** Spider that chases Newt while he runs: public/spider/run.png, 6 columns × 2 rows. */
 const SPIDER: SheetConfig = {
-  src: "/spider/run2.png",
+  src: "/spider/run.png",
   columns: 6,
   rows: 2,
   frames: 12,
@@ -208,7 +208,13 @@ function Sprite({
   );
 }
 
-export function NewtStage({ mode }: { mode: NewtMode }) {
+export function NewtStage({
+  mode,
+  overlay,
+}: {
+  mode: NewtMode;
+  overlay?: ReactNode;
+}) {
   const sheet = { running: RUNNING, collapse: COLLAPSE, idle: IDLE }[mode];
   const label = {
     running: "Newt running",
@@ -226,6 +232,7 @@ export function NewtStage({ mode }: { mode: NewtMode }) {
           z={i + 1}
         />
       ))}
+      {overlay && <div className="nt-hud">{overlay}</div>}
       {/* spider: slides in from the left when Newt starts running, retreats when he stops */}
       <div
         className="nt-chaser"
