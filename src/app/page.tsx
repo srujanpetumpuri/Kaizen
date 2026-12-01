@@ -6,6 +6,7 @@ import { authClient } from "@/lib/auth-client";
 import { useTimer } from "@/hooks/useTimer";
 import { NewtStage, type NewtMode } from "@/components/NewtStage";
 import { TimerClock, TimerPanel } from "@/components/TimerPanel";
+import { SessionTrack } from "@/components/SessionProgress";
 import { AuthBar } from "@/components/AuthBar";
 import { Planner, type FocusTask } from "@/components/Planner";
 
@@ -38,7 +39,11 @@ export default function Page() {
       />
       <div className="nt-card">
         <AuthBar user={data?.user ?? null} pending={isPending} />
-        <NewtStage mode={mode} overlay={<TimerClock timer={timer} />} />
+        <NewtStage
+          mode={mode}
+          overlay={<TimerClock timer={timer} />}
+          topBar={<SessionTrack timer={timer} />}
+        />
         <TimerPanel
           timer={timer}
           focusTask={focusTask}

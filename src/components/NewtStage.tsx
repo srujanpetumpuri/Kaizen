@@ -211,9 +211,11 @@ function Sprite({
 export function NewtStage({
   mode,
   overlay,
+  topBar,
 }: {
   mode: NewtMode;
   overlay?: ReactNode;
+  topBar?: ReactNode;
 }) {
   const sheet = { running: RUNNING, collapse: COLLAPSE, idle: IDLE }[mode];
   const label = {
@@ -232,6 +234,7 @@ export function NewtStage({
           z={i + 1}
         />
       ))}
+      {topBar && <div className="nt-topbar">{topBar}</div>}
       {overlay && <div className="nt-hud">{overlay}</div>}
       {/* spider: slides in from the left when Newt starts running, retreats when he stops */}
       <div

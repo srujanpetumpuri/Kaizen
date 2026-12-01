@@ -3,6 +3,7 @@ import { Pause, Play, RotateCcw, SkipForward } from "lucide-react";
 import type { ReactNode } from "react";
 import type { useTimer } from "@/hooks/useTimer";
 import type { FocusTask } from "./Planner";
+import { SessionTorches } from "./SessionProgress";
 
 type Timer = ReturnType<typeof useTimer>;
 
@@ -70,8 +71,7 @@ export function TimerPanel({
   focusTask: FocusTask | null;
   onClearFocus: () => void;
 }) {
-  const { kind, status, pauses, sessionsToday, start, pause, resume, reset } =
-    timer;
+  const { kind, status, pauses, start, pause, resume, reset } = timer;
 
   const label =
     kind === "break"
@@ -131,7 +131,7 @@ export function TimerPanel({
         </IconButton>
       </div>
 
-      <span className="nt-state">Sessions today: {sessionsToday}</span>
+      <SessionTorches timer={timer} />
     </div>
   );
 }
