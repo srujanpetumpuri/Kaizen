@@ -44,13 +44,17 @@ export function useTasks(enabled: boolean, from: string, to: string) {
     [raw, from, to],
   );
 
-  const add = useCallback(async (title: string, dueDate: string) => {
-    const r = await api<{ task: Task }>("/api/tasks", {
-      method: "POST",
-      json: { title, dueDate },
-    });
-    if (r) setRaw((ts) => [...ts, r.task]);
-  }, []);
+  const add = useCallback(
+    async (title: string, dueDate: string, dueTime: string | null = null) => {
+      const r = await api<{ task: Task }>("/api/tasks", {
+        method: "POST",
+        json: { title, dueDate, dueTime },
+      });
+      if (r) setRaw((ts) => [...ts, r.task]);
+      return r !== null; // false = the save failed
+    },
+    [],
+  );
 
   const update = useCallback(
     async (id: string, p: Patch) => {

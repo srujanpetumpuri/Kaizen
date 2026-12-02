@@ -116,16 +116,6 @@ function PlannerBody({
   return (
     <div className="pl-panel">
       <div className="pl-top">
-        <select
-          className="pl-select"
-          value={view}
-          onChange={(e) => setView(e.target.value as View)}
-          aria-label="View"
-        >
-          <option value="day">Day</option>
-          <option value="week">Week</option>
-          <option value="month">Month</option>
-        </select>
         <button
           type="button"
           className="pl-icon"
@@ -150,6 +140,16 @@ function PlannerBody({
         >
           Today
         </button>
+        <select
+          className="pl-select"
+          value={view}
+          onChange={(e) => setView(e.target.value as View)}
+          aria-label="View"
+        >
+          <option value="day">Day</option>
+          <option value="week">Week</option>
+          <option value="month">Month</option>
+        </select>
       </div>
 
       {view === "day" && (

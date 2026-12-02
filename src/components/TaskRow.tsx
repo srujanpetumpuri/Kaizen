@@ -6,6 +6,7 @@ export function TaskRow({
   task,
   onToggle,
   onMove,
+  onTime,
   onDelete,
   onFocus,
   pickDate,
@@ -13,6 +14,7 @@ export function TaskRow({
   task: Task;
   onToggle: () => void;
   onMove: (date: string) => void; // move the task to another day
+  onTime?: (time: string | null) => void; // optional: edit the time inline
   onDelete: () => void;
   onFocus?: () => void; // optional: link the timer to this task
   pickDate?: boolean; // show a date picker for moving to any day
@@ -29,19 +31,65 @@ export function TaskRow({
         aria-label={task.completed ? "Mark as not done" : "Mark as done"}
       />
       <span className="pl-title">
-        {task.dueTime && <b className="pl-time">{fmtTime(task.dueTime)}</b>}
+        {!onTime && task.dueTime && (
+          <b className="pl-time">{fmtTime(task.dueTime)}</b>
+        )}
         {task.title}
       </span>
       <span className="pl-actions">
-        <button type="button" className="pl-icon" onClick={() => onMove(addDays(d, -1))} aria-label="Move to previous day">‹</button>
+        {onTime && (
+          <input
+            type="time"
+            className="pl-date"
+            value={task.dueTime ?? ""}
+            onChange={(e) => onTime(e.target.value || null)}
+            aria-label={`Time for ${task.title}`}
+          />
+        )}
+        <button
+          type="button"
+          className="pl-icon"
+          onClick={() => onMove(addDays(d, -1))}
+          aria-label="Move to previous day"
+        >
+          ‹
+        </button>
         {pickDate && (
-          <input type="date" className="pl-date" value={d} onChange={(e) => e.target.value && onMove(e.target.value)} aria-label="Move to date" />
+          <input
+            type="date"
+            className="pl-date"
+            value={d}
+            onChange={(e) => e.target.value && onMove(e.target.value)}
+            aria-label="Move to date"
+          />
         )}
-        <button type="button" className="pl-icon" onClick={() => onMove(addDays(d, 1))} aria-label="Move to next day">›</button>
+        <button
+          type="button"
+          className="pl-icon"
+          onClick={() => onMove(addDays(d, 1))}
+          aria-label="Move to next day"
+        >
+          ›
+        </button>
         {onFocus && (
-          <button type="button" className="pl-icon" onClick={onFocus} title="Focus on this task" aria-label="Focus on this task">▶</button>
+          <button
+            type="button"
+            className="pl-icon"
+            onClick={onFocus}
+            title="Focus on this task"
+            aria-label="Focus on this task"
+          >
+            ▶
+          </button>
         )}
-        <button type="button" className="pl-icon" onClick={onDelete} aria-label="Delete task">✕</button>
+        <button
+          type="button"
+          className="pl-icon"
+          onClick={onDelete}
+          aria-label="Delete task"
+        >
+          ✕
+        </button>
       </span>
     </li>
   );

@@ -65,6 +65,7 @@
 }
 .pl-select {
   cursor: pointer;
+  margin-left: auto; /* view switcher sits at the right end of the top bar */
 }
 .pl-date {
   padding: 1px 6px;
@@ -96,29 +97,9 @@
   display: flex;
   gap: 8px;
 }
-.pl-tabs {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.pl-tab {
-  font-family: var(--font-px);
-  font-size: 10px;
-  color: var(--text);
-  background: var(--glass-btn);
-  border: 2px solid var(--line-hi);
-  padding: 9px 14px;
-  cursor: pointer;
-}
-.pl-tab[data-on] {
-  background: var(--gold);
-  color: #2a1c0c;
-  border-color: #ffe28a;
-  text-shadow: none;
-}
 .pl-count {
-  margin-left: auto;
+  margin: 0;
+  text-align: right;
   font-size: 19px;
   opacity: 0.85;
 }
@@ -202,7 +183,6 @@
 }
 .pl-icon:focus-visible,
 .pl-check:focus-visible,
-.pl-tab:focus-visible,
 .pl-cell:focus-visible,
 .pl-dayhead:focus-visible {
   outline: 3px solid var(--gold);
@@ -230,6 +210,39 @@
   color: var(--gold);
   border: 2px dashed var(--gold);
   padding: 2px 8px;
+}
+
+/* day: blank rows to type tasks into */
+.pl-stack > .pl-list + .pl-list {
+  margin-top: -6px; /* blank rows read as a continuation of the task list */
+}
+.pl-slot .pl-check {
+  display: block;
+  opacity: 0.35;
+  cursor: default;
+}
+.pl-slot .pl-input {
+  padding: 2px 8px;
+  font-size: 22px;
+}
+.pl-slot:focus-within {
+  border-color: var(--gold);
+}
+@media (max-width: 600px) {
+  /* phones: row controls wrap onto their own line instead of overflowing */
+  .pl-task {
+    flex-wrap: wrap;
+  }
+  .pl-title {
+    flex: 1 1 140px;
+  }
+  .pl-actions {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+  .pl-slot .pl-input {
+    flex: 1 1 120px;
+  }
 }
 
 /* week */

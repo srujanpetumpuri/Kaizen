@@ -19,7 +19,8 @@ export const addMonths = (s: string, n: number) => {
   d.setMonth(d.getMonth() + n);
   return toStr(d);
 };
-export const startOfWeek = (s: string) => addDays(s, -((fromStr(s).getDay() + 6) % 7));
+export const startOfWeek = (s: string) =>
+  addDays(s, -((fromStr(s).getDay() + 6) % 7));
 export const startOfMonth = (s: string) => `${s.slice(0, 8)}01`;
 export const monthGridStart = (s: string) => startOfWeek(startOfMonth(s));
 
