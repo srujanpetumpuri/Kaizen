@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import "./planner.css";
 
@@ -31,9 +33,30 @@ export function AuthBar({
   user: { name: string } | null;
   pending: boolean;
 }) {
+  const pathname = usePathname();
+  const links = [
+    { href: "/", label: "Timer" },
+    { href: "/tasks", label: "Tasks" },
+  ];
   return (
     <div className="pl-auth">
-      <Logo />
+      <div className="pl-brand">
+        <Link href="/" aria-label="Kaizen home">
+          <Logo />
+        </Link>
+        <nav className="pl-links" aria-label="Main">
+          {links.map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              className="pl-link"
+              aria-current={pathname === l.href ? "page" : undefined}
+            >
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+      </div>
       <div className="pl-auth-user">
         {pending ? null : user ? (
           <>
@@ -52,7 +75,10 @@ export function AuthBar({
             className="nt-btn pl-small"
             data-primary
             onClick={() =>
-              authClient.signIn.social({ provider: "google", callbackURL: "/" })
+              authClient.signIn.social({
+                provider: "google",
+                callbackURL: pathname || "/",
+              })
             }
           >
             Sign in with Google

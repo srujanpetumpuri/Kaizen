@@ -8,8 +8,11 @@ export const MIN_ROWS = 3;
 type Draft = { title: string; time: string };
 const EMPTY: Draft = { title: "", time: "" };
 
+const focusTitle = (row: Element | null) =>
+  row?.querySelector<HTMLInputElement>("input[name=title]")?.focus();
+
 /**
- * Blank rows to type a task straight into: title + optional time, Enter (or +) saves it.
+ * Blank table rows to type a task straight into: title + optional time, Enter (or +) saves it.
  * Shows enough rows to make MIN_ROWS together with the existing tasks, and always at least one.
  * Drafts live here (not in each row) so a half-typed row survives when another row is saved.
  */
@@ -50,50 +53,58 @@ export function TaskSlots({
   };
 
   return (
-    <div className="pl-list">
+    <>
       {Array.from({ length: rows }, (_, i) => {
         const d = drafts[i] ?? EMPTY;
         return (
-          <form
+          <tr
             key={i}
-            className="pl-task pl-slot"
-            onSubmit={(e) => {
+            className="pl-slot"
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+              if (!(e.target instanceof HTMLInputElement)) return;
               e.preventDefault();
               submit(i);
-              // keep typing: jump back to this row's title box
-              e.currentTarget
-                .querySelector<HTMLInputElement>("input[name=title]")
-                ?.focus();
+              focusTitle(e.currentTarget); // keep typing in this row
             }}
           >
-            <span className="pl-check" aria-hidden="true" />
-            <input
-              name="title"
-              className="pl-input"
-              value={d.title}
-              onChange={(e) => edit(i, { title: e.target.value })}
-              placeholder="New task…"
-              maxLength={200}
-              aria-label={`New task ${i + 1}`}
-            />
-            <input
-              name="time"
-              type="time"
-              className="pl-date"
-              value={d.time}
-              onChange={(e) => edit(i, { time: e.target.value })}
-              aria-label={`Time for new task ${i + 1} (optional)`}
-            />
-            <button
-              type="submit"
-              className="nt-btn pl-small"
-              aria-label="Add task"
-            >
-              +
-            </button>
-          </form>
+            <td>
+              <input
+                name="title"
+                className="pl-input"
+                value={d.title}
+                onChange={(e) => edit(i, { title: e.target.value })}
+                placeholder="New task…"
+                maxLength={200}
+                aria-label={`New task ${i + 1}`}
+              />
+            </td>
+            <td>
+              <input
+                name="time"
+                type="time"
+                className="pl-date"
+                value={d.time}
+                onChange={(e) => edit(i, { time: e.target.value })}
+                aria-label={`Time for new task ${i + 1} (optional)`}
+              />
+            </td>
+            <td className="pl-td-done">
+              <button
+                type="button"
+                className="nt-btn pl-small"
+                aria-label="Add task"
+                onClick={(e) => {
+                  submit(i);
+                  focusTitle(e.currentTarget.closest("tr"));
+                }}
+              >
+                +
+              </button>
+            </td>
+          </tr>
         );
       })}
-    </div>
+    </>
   );
 }

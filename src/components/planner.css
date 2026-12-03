@@ -7,18 +7,13 @@
   color: var(--text);
   font-family: var(--font-ui);
 }
-.pl-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
 .pl-auth {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
   font-size: 20px;
-  min-height: 48px;
+  min-height: 64px;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 .pl-auth-user {
@@ -26,25 +21,81 @@
   align-items: center;
   gap: 12px;
 }
+.pl-brand {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.pl-links {
+  display: flex;
+  gap: 6px;
+}
+.pl-link {
+  font-family: var(--font-px);
+  font-size: 14px;
+  color: var(--text);
+  text-decoration: none;
+  padding: 12px 16px;
+  border: 2px solid transparent;
+}
+.pl-link:hover {
+  color: var(--gold);
+  border-color: var(--line);
+}
+.pl-link[aria-current="page"] {
+  color: #2a1c0c;
+  background: var(--gold);
+  border-color: #ffe28a;
+  text-shadow: none;
+}
+.pl-link:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
 .pl-logo {
   display: block;
-  height: 48px;
+  height: 64px;
   width: auto;
   image-rendering: pixelated;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
 }
 
+.pl-flush {
+  padding: 0;
+  gap: 0;
+}
+.pl-flush .pl-top {
+  padding: 14px 16px;
+}
+.pl-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0 16px 16px;
+}
 .pl-top {
   display: flex;
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
 }
+.pl-heading {
+  margin: 0 auto 0 0; /* pushes the date controls to the right corner */
+  font-family: var(--font-px);
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--gold);
+}
+.pl-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .pl-range {
-  flex: 1;
+  min-width: 13ch; /* fixed width so the arrows don't jump between dates */
   text-align: center;
   font-size: 24px;
-  min-width: 150px;
+  white-space: nowrap;
 }
 .pl-select,
 .pl-input,
@@ -65,7 +116,6 @@
 }
 .pl-select {
   cursor: pointer;
-  margin-left: auto; /* view switcher sits at the right end of the top bar */
 }
 .pl-date {
   padding: 1px 6px;
@@ -96,12 +146,6 @@
 .pl-add {
   display: flex;
   gap: 8px;
-}
-.pl-count {
-  margin: 0;
-  text-align: right;
-  font-size: 19px;
-  opacity: 0.85;
 }
 
 .pl-list {
@@ -202,46 +246,125 @@
   font-weight: 400;
   color: var(--gold);
 }
-.pl-focus {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 19px;
+/* day: tasks as a table  (Task | Time | Done) */
+.pl-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  background: var(--glass-row);
+  border: 0; /* the panel frame is the outer border */
+}
+.pl-table th,
+.pl-table td {
+  border: 2px solid var(--line);
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: middle;
+}
+.pl-table th {
+  font-family: var(--font-px);
+  font-size: 10px;
+  font-weight: 400;
   color: var(--gold);
-  border: 2px dashed var(--gold);
-  padding: 2px 8px;
+  background: rgba(0, 0, 0, 0.28);
+  padding: 12px 10px;
 }
-
-/* day: blank rows to type tasks into */
-.pl-stack > .pl-list + .pl-list {
-  margin-top: -6px; /* blank rows read as a continuation of the task list */
+.pl-table thead th {
+  border-top-color: var(--line-hi);
 }
-.pl-slot .pl-check {
+.pl-table tr > :first-child {
+  border-left: 0;
+}
+.pl-table tr > :last-child {
+  border-right: 0;
+}
+.pl-table tbody tr:last-child > td {
+  border-bottom: 0;
+}
+.pl-col-time {
+  width: 170px;
+}
+.pl-col-done {
+  width: 120px;
+}
+.pl-table .pl-td-done {
+  text-align: center;
+}
+.pl-count {
+  margin-left: 8px;
+  color: var(--text);
+  opacity: 0.85;
+}
+.pl-table .pl-title {
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+.pl-row[data-done] .pl-title {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.pl-table .pl-check {
+  display: inline-block;
+  vertical-align: middle;
+}
+.pl-table .pl-input,
+.pl-table .pl-date {
   display: block;
-  opacity: 0.35;
-  cursor: default;
+  width: 100%;
+  box-sizing: border-box;
 }
-.pl-slot .pl-input {
+.pl-table .pl-input {
   padding: 2px 8px;
   font-size: 22px;
 }
-.pl-slot:focus-within {
-  border-color: var(--gold);
+.pl-slot:focus-within td {
+  background: rgba(255, 214, 94, 0.08);
 }
 @media (max-width: 600px) {
-  /* phones: row controls wrap onto their own line instead of overflowing */
-  .pl-task {
+  .pl-col-time {
+    width: 142px;
+  }
+  .pl-col-done {
+    width: 78px;
+  }
+  .pl-table th,
+  .pl-table td {
+    padding: 6px;
+  }
+  .pl-count {
+    display: none;
+  }
+  .pl-heading {
+    font-size: 15px;
+  }
+  .pl-flush .pl-top {
+    padding: 12px;
+  }
+  .pl-body {
+    padding: 0 12px 12px;
+  }
+  .pl-auth {
     flex-wrap: wrap;
   }
-  .pl-title {
-    flex: 1 1 140px;
+  .pl-logo {
+    height: 52px;
   }
-  .pl-actions {
-    flex: 1 1 100%;
-    flex-wrap: wrap;
+  .pl-brand {
+    gap: 12px;
   }
-  .pl-slot .pl-input {
-    flex: 1 1 120px;
+  .pl-link {
+    font-size: 11px;
+    padding: 10px;
+  }
+  .pl-nav {
+    gap: 6px;
+  }
+  .pl-range {
+    font-size: 20px;
+    min-width: 12ch;
+  }
+  .pl-table .pl-input {
+    font-size: 18px;
   }
 }
 

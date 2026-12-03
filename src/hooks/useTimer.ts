@@ -27,7 +27,7 @@ type SessionsResponse = {
  * Signed out: runs locally. Signed in: every step is mirrored to /api/sessions,
  * and the server decides whether a session really counts.
  */
-export function useTimer(signedIn: boolean, taskId: string | null) {
+export function useTimer(signedIn: boolean, taskId: string | null = null) {
   const [kind, setKind] = useState<Kind>("focus");
   const [status, setStatus] = useState<Status>("idle");
   const [remaining, setRemaining] = useState(FOCUS_MS);

@@ -27,6 +27,20 @@ export const monthGridStart = (s: string) => startOfWeek(startOfMonth(s));
 export const dayLabel = (s: string, opts: Intl.DateTimeFormatOptions) =>
   fromStr(s).toLocaleDateString("en-GB", opts);
 
+/** 1 -> "1st", 2 -> "2nd", 11 -> "11th", 23 -> "23rd" */
+export const ordinal = (n: number) =>
+  n % 100 >= 11 && n % 100 <= 13
+    ? `${n}th`
+    : `${n}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+
+/** "Thu 3rd Dec" */
+export const shortDayTitle = (s: string) => {
+  const d = fromStr(s);
+  const wd = d.toLocaleDateString("en-US", { weekday: "short" });
+  const mo = d.toLocaleDateString("en-US", { month: "short" });
+  return `${wd} ${ordinal(d.getDate())} ${mo}`;
+};
+
 /** local-day bounds as ISO timestamps, for the sessions stats query */
 export const dayStartISO = (s: string) => fromStr(s).toISOString();
 export const dayEndISO = (s: string) => {

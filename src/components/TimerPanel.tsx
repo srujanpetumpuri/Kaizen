@@ -2,7 +2,6 @@
 import { Pause, Play, RotateCcw, SkipForward } from "lucide-react";
 import type { ReactNode } from "react";
 import type { useTimer } from "@/hooks/useTimer";
-import type { FocusTask } from "./Planner";
 import { SessionTorches } from "./SessionProgress";
 
 type Timer = ReturnType<typeof useTimer>;
@@ -62,15 +61,7 @@ export function TimerClock({ timer }: { timer: Timer }) {
 }
 
 /** Slim strip under the stage: status, controls, sessions today. */
-export function TimerPanel({
-  timer,
-  focusTask,
-  onClearFocus,
-}: {
-  timer: Timer;
-  focusTask: FocusTask | null;
-  onClearFocus: () => void;
-}) {
+export function TimerPanel({ timer }: { timer: Timer }) {
   const { kind, status, pauses, start, pause, resume, reset } = timer;
 
   const label =
@@ -89,20 +80,6 @@ export function TimerPanel({
       <span className="nt-state" aria-live="polite">
         {label}
       </span>
-
-      {focusTask && kind === "focus" && status === "idle" && (
-        <div className="pl-focus">
-          Focusing on: {focusTask.title}
-          <button
-            type="button"
-            className="pl-icon"
-            onClick={onClearFocus}
-            aria-label="Clear focus task"
-          >
-            ✕
-          </button>
-        </div>
-      )}
 
       <div className="nt-controls">
         {status === "running" ? (

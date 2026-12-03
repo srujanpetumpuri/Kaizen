@@ -1,6 +1,7 @@
 "use client";
 import "./planner.css";
 import { useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useTasks } from "@/hooks/useTasks";
 import {
@@ -8,6 +9,7 @@ import {
   addMonths,
   dayLabel,
   monthGridStart,
+  shortDayTitle,
   startOfMonth,
   startOfWeek,
   today,
@@ -17,13 +19,11 @@ import { WeekView } from "./WeekView";
 import { MonthView } from "./MonthView";
 import { GoalsPanel } from "./GoalsPanel";
 
-export type FocusTask = { id: string; title: string };
 type View = "day" | "week" | "month";
 
 type PlannerProps = {
   signedIn: boolean;
   pending: boolean;
-  onFocus: (t: FocusTask) => void;
 };
 
 const noSubscribe = () => () => {};
@@ -43,11 +43,11 @@ export function Planner(props: PlannerProps) {
 function PlannerBody({
   signedIn,
   pending,
-  onFocus,
   initialDate,
 }: PlannerProps & { initialDate: string }) {
   const [view, setView] = useState<View>("day");
   const [date, setDate] = useState(initialDate);
+  const pathname = usePathname();
 
   const weekStart = startOfWeek(date);
   const gridStart = monthGridStart(date);
@@ -79,7 +79,10 @@ function PlannerBody({
           className="nt-btn pl-small"
           data-primary
           onClick={() =>
-            authClient.signIn.social({ provider: "google", callbackURL: "/" })
+            authClient.signIn.social({
+              provider: "google",
+              callbackURL: pathname || "/",
+            })
           }
         >
           Sign in with Google
@@ -103,65 +106,51 @@ function PlannerBody({
 
   const title =
     view === "day"
-      ? dayLabel(date, {
-          weekday: "long",
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        })
+      ? shortDayTitle(date)
       : view === "week"
         ? `${dayLabel(weekStart, { day: "numeric", month: "short" })} – ${dayLabel(addDays(weekStart, 6), { day: "numeric", month: "short" })}`
         : dayLabel(date, { month: "long", year: "numeric" });
 
   return (
-    <div className="pl-panel">
+    <div className="pl-panel pl-flush">
       <div className="pl-top">
-        <button
-          type="button"
-          className="pl-icon"
-          onClick={() => shift(-1)}
-          aria-label="Previous"
-        >
-          ‹
-        </button>
-        <span className="pl-range">{title}</span>
-        <button
-          type="button"
-          className="pl-icon"
-          onClick={() => shift(1)}
-          aria-label="Next"
-        >
-          ›
-        </button>
-        <button
-          type="button"
-          className="nt-btn pl-small"
-          onClick={() => setDate(today())}
-        >
-          Today
-        </button>
-        <select
-          className="pl-select"
-          value={view}
-          onChange={(e) => setView(e.target.value as View)}
-          aria-label="View"
-        >
-          <option value="day">Day</option>
-          <option value="week">Week</option>
-          <option value="month">Month</option>
-        </select>
+        <h1 className="pl-heading">Tasks</h1>
+        <div className="pl-nav">
+          <button
+            type="button"
+            className="pl-icon"
+            onClick={() => shift(-1)}
+            aria-label="Previous"
+          >
+            ‹
+          </button>
+          <span className="pl-range">{title}</span>
+          <button
+            type="button"
+            className="pl-icon"
+            onClick={() => shift(1)}
+            aria-label="Next"
+          >
+            ›
+          </button>
+          <select
+            className="pl-select"
+            value={view}
+            onChange={(e) => setView(e.target.value as View)}
+            aria-label="View"
+          >
+            <option value="day">Day</option>
+            <option value="week">Week</option>
+            <option value="month">Month</option>
+          </select>
+        </div>
       </div>
 
       {view === "day" && (
-        <DayView
-          date={date}
-          tasks={tasks}
-          actions={actions}
-          onFocus={(t) => onFocus({ id: t.id, title: t.title })}
-        />
+        <DayView date={date} tasks={tasks} actions={actions} />
       )}
       {view === "week" && (
-        <>
+        <div className="pl-body">
           <WeekView
             weekStart={weekStart}
             todayStr={initialDate}
@@ -170,10 +159,10 @@ function PlannerBody({
             onPickDay={pickDay}
           />
           <GoalsPanel period="week" start={weekStart} />
-        </>
+        </div>
       )}
       {view === "month" && (
-        <>
+        <div className="pl-body">
           <MonthView
             date={date}
             todayStr={initialDate}
@@ -181,7 +170,7 @@ function PlannerBody({
             onPickDay={pickDay}
           />
           <GoalsPanel period="month" start={startOfMonth(date)} />
-        </>
+        </div>
       )}
     </div>
   );

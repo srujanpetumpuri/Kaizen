@@ -27,8 +27,9 @@ body {
   isolation: isolate;
   min-height: 100svh;
   display: grid;
-  place-items: center;
-  padding: 16px;
+  align-content: start; /* top-aligned, so the navbar sits in the same spot on every page */
+  justify-items: center;
+  padding: clamp(16px, 5vh, 56px) 16px 16px;
   box-sizing: border-box;
   background: linear-gradient(180deg, #0b1410, #112419);
   font-family: var(--font-ui);
