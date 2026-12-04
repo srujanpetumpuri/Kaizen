@@ -2,8 +2,6 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { focusSessions, sessionPauses } from "@/db/schema";
 
-export const FOCUS_MS = 25 * 60 * 1000;
-export const BREAK_MS = 5 * 60 * 1000;
 const TOLERANCE_MS = 1500; // network / rounding slack when the client says "done"
 
 export type Session = typeof focusSessions.$inferSelect;

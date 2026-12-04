@@ -4,7 +4,8 @@ import { focusSessions, tasks, topics } from "@/db/schema";
 import {
   badRequest, conflict, isUniqueViolation, isUuid, readJson, requireUser, unauthorized,
 } from "@/lib/api";
-import { BREAK_MS, FOCUS_MS, getActiveSession, serializeSession } from "@/lib/timer";
+import { DEFAULT_SETTINGS, MAX_MINUTES, MIN_MINUTES, isMinutes } from "@/lib/settings";
+import { getActiveSession, serializeSession } from "@/lib/timer";
 
 // GET /api/sessions?from=<ISO>&to=<ISO>
 // -> { active, justFinished, serverNow, stats? }
@@ -60,7 +61,8 @@ export async function GET(req: Request) {
   return Response.json({ active, justFinished, serverNow: now.toISOString(), stats });
 }
 
-// POST { kind?: "focus" | "break", taskId?, topicId? }  -> starts a 25 min focus (default) or 5 min break
+// POST { kind?: "focus" | "break", minutes?, taskId?, topicId? }
+// -> starts a focus (default) or a break. Without minutes: 25 min focus, 5 min break.
 export async function POST(req: Request) {
   const user = await requireUser();
   if (!user) return unauthorized();
@@ -69,6 +71,11 @@ export async function POST(req: Request) {
   if (body.kind != null && body.kind !== "focus" && body.kind !== "break")
     return badRequest("kind must be focus or break");
   const kind = body.kind === "break" ? "break" : "focus";
+  const minutes =
+    body.minutes ??
+    (kind === "break" ? DEFAULT_SETTINGS.shortBreak : DEFAULT_SETTINGS.focus);
+  if (!isMinutes(minutes))
+    return badRequest(`minutes must be a whole number from ${MIN_MINUTES} to ${MAX_MINUTES}`);
 
   let taskId: string | null = null;
   if (body.taskId != null) {
@@ -107,7 +114,7 @@ export async function POST(req: Request) {
         topicId,
         kind,
         status: "running",
-        plannedMs: kind === "break" ? BREAK_MS : FOCUS_MS,
+        plannedMs: minutes * 60 * 1000,
       })
       .returning();
     return Response.json({ session: serializeSession(row, []) }, { status: 201 });

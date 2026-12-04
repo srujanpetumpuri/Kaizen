@@ -1,31 +1,30 @@
 "use client";
 import { Flag, Trophy, type LucideIcon } from "lucide-react";
-import { FOCUS_MS, type useTimer } from "@/hooks/useTimer";
+import { ROUND, type useTimer } from "@/hooks/useTimer";
 
 type Timer = ReturnType<typeof useTimer>;
 
-/** Focus sessions per round: 4 torches, 4 checkpoints on the line (4 × 25 min). */
-export const ROUND = 4;
+export { ROUND }; // focus sessions per round: 4 torches, 4 checkpoints
 
-/** One icon per 25 min checkpoint, left → right. Swap freely. */
+/** One icon per focus session checkpoint, left → right. Swap freely. */
 const CHECKPOINTS: LucideIcon[] = [Flag, Flag, Flag, Trophy];
 
 /**
  * Where we are in the current round of 4 sessions.
  * - done: finished sessions in this round (= lit torches)
- * - progress: 0..1 along the whole 100 min line. Only focus time fills it,
+ * - progress: 0..1 along the whole round. Only focus time fills it,
  *   so it holds still on pause and during breaks.
  * The 4th torch stays lit through the break after it; the next focus starts a fresh round.
  */
 export function roundState(
-  t: Pick<Timer, "kind" | "remaining" | "sessionsToday">,
+  t: Pick<Timer, "kind" | "remaining" | "total" | "sessionsToday">,
 ) {
-  const { kind, remaining, sessionsToday } = t;
+  const { kind, remaining, total, sessionsToday } = t;
   const roundFull =
     kind === "break" && sessionsToday > 0 && sessionsToday % ROUND === 0;
   const done = roundFull ? ROUND : sessionsToday % ROUND;
   const live =
-    kind === "focus" ? Math.min(1, Math.max(0, 1 - remaining / FOCUS_MS)) : 0;
+    kind === "focus" ? Math.min(1, Math.max(0, 1 - remaining / total)) : 0;
   return { done, progress: (done + live) / ROUND };
 }
 
@@ -99,7 +98,7 @@ function Torch({ lit }: { lit: boolean }) {
 export const cyclesDone = (sessionsToday: number) =>
   Math.floor(sessionsToday / ROUND);
 
-/** 4 torches, each turns from grey to a lit, flickering colour when a 25 min session is finished. Cycle count sits beside them. */
+/** 4 torches, each turns from grey to a lit, flickering colour when a focus session is finished. Cycle count sits beside them. */
 export function SessionTorches({ timer }: { timer: Timer }) {
   const { done } = roundState(timer);
   const cycles = cyclesDone(timer.sessionsToday);
@@ -125,7 +124,7 @@ export function SessionTorches({ timer }: { timer: Timer }) {
   );
 }
 
-/** Loading line for the whole round: fills as you focus, with a checkpoint icon every 25 min. */
+/** Loading line for the whole round: fills as you focus, with a checkpoint icon per session. */
 export function SessionTrack({ timer }: { timer: Timer }) {
   const { done, progress } = roundState(timer);
   return (

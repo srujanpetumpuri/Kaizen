@@ -2,8 +2,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Settings } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import "./planner.css";
+import { SettingsModal } from "./SettingsModal";
 
 // public/logo.<ext>: tries each extension until one loads
 const LOGO_EXTS = ["png", "svg", "webp", "jpg"];
@@ -34,6 +36,7 @@ export function AuthBar({
   pending: boolean;
 }) {
   const pathname = usePathname();
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const links = [
     { href: "/", label: "Timer" },
     { href: "/tasks", label: "Tasks" },
@@ -59,6 +62,20 @@ export function AuthBar({
         </nav>
       </div>
       <div className="pl-auth-user">
+        <button
+          type="button"
+          className="nt-btn st-icon"
+          onClick={() => setSettingsOpen(true)}
+          aria-label="Settings"
+          title="Settings"
+        >
+          <Settings
+            size={18}
+            strokeWidth={3}
+            strokeLinecap="square"
+            strokeLinejoin="miter"
+          />
+        </button>
         {pending ? null : user ? (
           <>
             <span>{user.name}</span>
@@ -86,6 +103,7 @@ export function AuthBar({
           </button>
         )}
       </div>
+      {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
     </div>
   );
 }

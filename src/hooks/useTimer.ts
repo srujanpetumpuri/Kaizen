@@ -2,9 +2,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { dayEndISO, dayStartISO, today } from "@/lib/dates";
+import { useSettings } from "@/hooks/useSettings";
 
-export const FOCUS_MS = 25 * 60 * 1000;
-export const BREAK_MS = 5 * 60 * 1000;
+/** Every 4th focus session earns the long break. */
+export const ROUND = 4;
+const MINUTE_MS = 60 * 1000;
 
 export type Kind = "focus" | "break";
 export type Status = "idle" | "running" | "paused";
@@ -13,6 +15,7 @@ type ApiSession = {
   id: string;
   kind: Kind;
   status: string;
+  plannedMs: number;
   remainingMs: number;
   pauseCount: number;
 };
@@ -23,7 +26,8 @@ type SessionsResponse = {
 };
 
 /**
- * 25 min focus -> auto 5 min break -> idle (user starts the next one).
+ * Focus -> auto break (long after every 4th) -> idle (user starts the next one).
+ * Durations come from the settings; a session keeps the length it started with.
  * Signed out: runs locally. Signed in: every step is mirrored to /api/sessions,
  * and the server decides whether a session really counts.
  */
@@ -34,7 +38,11 @@ export function useTimer(
 ) {
   const [kind, setKind] = useState<Kind>("focus");
   const [status, setStatus] = useState<Status>("idle");
-  const [remaining, setRemaining] = useState(FOCUS_MS);
+  const settings = useSettings();
+  const focusMs = settings.focus * MINUTE_MS;
+  // length and time left of the current session; while idle, the settings decide
+  const [total, setTotal] = useState(focusMs);
+  const [remaining, setRemaining] = useState(focusMs);
   const [pauses, setPauses] = useState(0);
   const [sessionsToday, setSessionsToday] = useState(0);
   const deadline = useRef(0);
@@ -52,9 +60,16 @@ export function useTimer(
   );
 
   const begin = useCallback(
-    (k: Kind) => {
-      const ms = k === "focus" ? FOCUS_MS : BREAK_MS;
+    (k: Kind, longBreak = false) => {
+      const minutes =
+        k === "focus"
+          ? settings.focus
+          : longBreak
+            ? settings.longBreak
+            : settings.shortBreak;
+      const ms = minutes * MINUTE_MS;
       setKind(k);
+      setTotal(ms);
       setPauses(0);
       setRemaining(ms);
       setStatus("running");
@@ -64,13 +79,14 @@ export function useTimer(
             method: "POST",
             json: {
               kind: k,
+              minutes,
               taskId: k === "focus" ? taskId : null,
               topicId: k === "focus" ? topicId : null,
             },
           }).then((r) => r?.session.id ?? null)
         : Promise.resolve(null);
     },
-    [signedIn, taskId, topicId],
+    [signedIn, taskId, topicId, settings],
   );
 
   const finish = useCallback(() => {
@@ -78,13 +94,13 @@ export function useTimer(
     patch("complete");
     if (kind === "focus") {
       setSessionsToday((n) => n + 1);
-      begin("break"); // Newt collapses, session counted, break starts
+      // Newt collapses, session counted, break starts
+      begin("break", (sessionsToday + 1) % ROUND === 0);
     } else {
       setKind("focus");
       setStatus("idle");
-      setRemaining(FOCUS_MS);
     }
-  }, [kind, patch, begin]);
+  }, [kind, sessionsToday, patch, begin]);
 
   useEffect(() => {
     if (status !== "running") return;
@@ -120,7 +136,6 @@ export function useTimer(
       sid.current.then((id) => id && api(`/api/sessions/${id}`, { method: "DELETE" }));
     setKind("focus");
     setStatus("idle");
-    setRemaining(FOCUS_MS);
     setPauses(0);
   }, [kind, signedIn, patch]);
 
@@ -138,6 +153,7 @@ export function useTimer(
       if (r.active) {
         sid.current = Promise.resolve(r.active.id);
         setKind(r.active.kind);
+        setTotal(r.active.plannedMs);
         setRemaining(r.active.remainingMs);
         setPauses(r.active.pauseCount);
         if (r.active.status === "running") {
@@ -147,7 +163,9 @@ export function useTimer(
           setStatus("paused");
         }
       } else if (r.justFinished?.kind === "focus") {
-        begin("break"); // the focus ran out while the tab was closed
+        // the focus ran out while the tab was closed
+        const done = r.stats?.focusSessions ?? 0;
+        begin("break", done > 0 && done % ROUND === 0);
       }
     })();
     return () => {
@@ -159,7 +177,8 @@ export function useTimer(
   return {
     kind,
     status,
-    remaining,
+    total: status === "idle" ? focusMs : total,
+    remaining: status === "idle" ? focusMs : remaining,
     pauses,
     sessionsToday,
     start: () => begin("focus"),

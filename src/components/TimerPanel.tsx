@@ -71,7 +71,7 @@ export function TimerPanel({
   /** only passed when signed in; the picker is hidden without it */
   topics?: TopicsState;
 }) {
-  const { kind, status, pauses, start, pause, resume, reset } = timer;
+  const { kind, status, total, pauses, start, pause, resume, reset } = timer;
 
   const label =
     kind === "break"
@@ -82,7 +82,7 @@ export function TimerPanel({
         ? "Newt is running"
         : status === "paused"
           ? `Paused${pauses > 1 ? ` (${pauses}×)` : ""}`
-          : "Ready for a 25 min focus";
+          : `Ready for a ${total / 60000} min focus`;
 
   return (
     <div className="nt-panel">
