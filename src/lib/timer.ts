@@ -39,6 +39,7 @@ export function serializeSession(s: Session, pauses: Pause[], now = new Date()) 
     kind: s.kind,
     status: s.status,
     taskId: s.taskId,
+    topicId: s.topicId,
     plannedMs: s.plannedMs,
     startedAt: s.startedAt,
     endedAt: s.endedAt,

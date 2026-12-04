@@ -103,6 +103,25 @@ export const tasks = pgTable(
   ],
 );
 
+/* ════════════════ TOPICS ════════════════
+   What a focus session was spent on ("Kafka", "Thesis"...). Names are unique per
+   user ignoring case, so "Kafka" and "kafka" can never become two topics.
+   Deleting a topic keeps its sessions: they fall back to "No topic". */
+
+export const topics = pgTable(
+  "topics",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    color: text("color"), // optional "#rrggbb"
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("topics_user_name_idx").on(t.userId, sql`lower(${t.name})`)],
+);
+
 /* ════════════════ FOCUS SESSIONS (25 min pomodoro + 5 min break) ════════════════
    One row per run of the timer.
    - kind "focus" = 25 min (counts as a session only when status = "completed")
@@ -111,6 +130,7 @@ export const tasks = pgTable(
    - Pause/resume are recorded in session_pauses; the backend, not the
      client clock, decides elapsed time and whether the run is complete.
    - taskId is nullable: the timer works with no task selected.
+   - topicId is nullable too: sessions without a topic count as "No topic".
    - A user can only have ONE active (running/paused) row at a time, so a
      page refresh can restore the timer from the DB. */
 
@@ -132,9 +152,14 @@ export const focusSessions = pgTable(
     taskId: uuid("task_id").references(() => tasks.id, {
       onDelete: "set null",
     }),
+    topicId: uuid("topic_id").references(() => topics.id, {
+      onDelete: "set null",
+    }),
     kind: sessionKind("kind").notNull().default("focus"),
     status: sessionStatus("status").notNull().default("running"),
-    plannedMs: integer("planned_ms").notNull().default(25 * 60 * 1000),
+    plannedMs: integer("planned_ms")
+      .notNull()
+      .default(25 * 60 * 1000),
     startedAt: timestamp("started_at").notNull().defaultNow(),
     endedAt: timestamp("ended_at"), // set when completed / skipped
     createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -142,6 +167,7 @@ export const focusSessions = pgTable(
   (t) => [
     index("focus_user_started_idx").on(t.userId, t.startedAt),
     index("focus_task_idx").on(t.taskId),
+    index("focus_topic_idx").on(t.topicId),
     // at most one running/paused session per user
     uniqueIndex("focus_one_active_per_user")
       .on(t.userId)

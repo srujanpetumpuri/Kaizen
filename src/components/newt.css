@@ -287,6 +287,22 @@ body {
   }
 }
 
+/* torches + cycle count, side by side */
+.nt-rounds {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+.nt-cycle {
+  align-self: center;
+  font-family: var(--font-px);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--gold);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 /* torches: 4 per round, grey until a session is finished */
 .nt-torches {
   display: flex;
@@ -340,4 +356,90 @@ body {
   .nt-clock {
     font-size: 34px;
   }
+}
+
+/* ══════════ TOPIC PICKER (next to the play button) ══════════ */
+.nt-topic {
+  position: relative;
+}
+.nt-btn.nt-topic-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 14px;
+  max-width: 220px;
+}
+.nt-topic-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nt-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(0, 0, 0, 0.55);
+  box-sizing: border-box;
+}
+.nt-topic-pop {
+  position: absolute;
+  z-index: 50;
+  left: 0;
+  bottom: calc(100% + 10px); /* opens upward over the stage */
+  width: 260px;
+  max-width: calc(100vw - 48px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(10, 24, 16, 0.94);
+  border: 2px solid var(--line-hi);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.nt-topic-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 190px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.nt-topic-opt {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 22px;
+  text-align: left;
+  color: var(--text);
+  background: var(--glass-row);
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.nt-topic-opt:hover {
+  border-color: var(--line-hi);
+}
+.nt-topic-opt[aria-selected="true"] {
+  border-color: var(--gold);
+}
+.nt-topic-opt:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.nt-topic-new {
+  display: flex;
+  gap: 6px;
+}
+.nt-topic-new .pl-input {
+  padding: 2px 8px;
+  font-size: 20px;
+}
+.nt-topic-new .pl-icon:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }

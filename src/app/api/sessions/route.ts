@@ -1,6 +1,6 @@
-import { and, eq, gte, lte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { focusSessions, tasks } from "@/db/schema";
+import { focusSessions, tasks, topics } from "@/db/schema";
 import {
   badRequest, conflict, isUniqueViolation, isUuid, readJson, requireUser, unauthorized,
 } from "@/lib/api";
@@ -60,7 +60,7 @@ export async function GET(req: Request) {
   return Response.json({ active, justFinished, serverNow: now.toISOString(), stats });
 }
 
-// POST { kind?: "focus" | "break", taskId? }  -> starts a 25 min focus (default) or 5 min break
+// POST { kind?: "focus" | "break", taskId?, topicId? }  -> starts a 25 min focus (default) or 5 min break
 export async function POST(req: Request) {
   const user = await requireUser();
   if (!user) return unauthorized();
@@ -82,6 +82,18 @@ export async function POST(req: Request) {
     taskId = t.id;
   }
 
+  let topicId: string | null = null;
+  if (body.topicId != null) {
+    if (kind === "break") return badRequest("a break cannot have a topic");
+    if (!isUuid(body.topicId)) return badRequest("topicId must be a uuid");
+    const [t] = await db
+      .select({ id: topics.id })
+      .from(topics)
+      .where(and(eq(topics.id, body.topicId), eq(topics.userId, user.id)));
+    if (!t) return badRequest("topic not found");
+    topicId = t.id;
+  }
+
   // finish a session that silently ran out, then refuse if another is still active
   const { active } = await getActiveSession(user.id);
   if (active) return conflict("A session is already active", { active });
@@ -92,6 +104,7 @@ export async function POST(req: Request) {
       .values({
         userId: user.id,
         taskId,
+        topicId,
         kind,
         status: "running",
         plannedMs: kind === "break" ? BREAK_MS : FOCUS_MS,
@@ -106,4 +119,43 @@ export async function POST(req: Request) {
     }
     throw e;
   }
+}
+
+// PATCH { ids: string[], topicId: string | null }
+// Sets (or clears) the topic of finished focus sessions, e.g. to fix sessions
+// you forgot to tag. Running sessions, breaks and other people's sessions are
+// left alone. -> { updated: <how many changed> }
+export async function PATCH(req: Request) {
+  const user = await requireUser();
+  if (!user) return unauthorized();
+
+  const body = await readJson(req);
+  if (!body) return badRequest("Invalid JSON body");
+  const { ids, topicId } = body;
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > 200 || !ids.every(isUuid))
+    return badRequest("ids must be 1-200 session ids");
+  if (topicId !== null && !isUuid(topicId))
+    return badRequest("topicId must be a topic id or null");
+
+  if (topicId) {
+    const [t] = await db
+      .select({ id: topics.id })
+      .from(topics)
+      .where(and(eq(topics.id, topicId), eq(topics.userId, user.id)));
+    if (!t) return badRequest("topic not found");
+  }
+
+  const changed = await db
+    .update(focusSessions)
+    .set({ topicId })
+    .where(
+      and(
+        eq(focusSessions.userId, user.id),
+        eq(focusSessions.kind, "focus"),
+        eq(focusSessions.status, "completed"),
+        inArray(focusSessions.id, ids as string[]),
+      ),
+    )
+    .returning({ id: focusSessions.id });
+  return Response.json({ updated: changed.length });
 }

@@ -1,0 +1,96 @@
+From da02fcc51668254d34bb6cfc66cde0b8a8ecda0a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 4 Dec 2026 08:14:14 +0000
+Subject: [PATCH] refactor: drop pause stats from the stats page
+
+Pauses are still recorded per session (session_pauses); the timer exposes the current session's count for animations.
+---
+ src/app/api/stats/route.ts   |  6 ++----
+ src/components/StatsView.tsx | 14 +-------------
+ src/lib/stats.ts             |  2 --
+ 3 files changed, 3 insertions(+), 19 deletions(-)
+
+diff --git a/src/app/api/stats/route.ts b/src/app/api/stats/route.ts
+index 7c3b4d7..3129178 100644
+--- a/src/app/api/stats/route.ts
++++ b/src/app/api/stats/route.ts
+@@ -53,7 +53,7 @@ export async function GET(req: Request) {
+ 
+   const buckets = new Map<
+     string,
+-    { day: string; topicId: string | null; sessions: number; focusMs: number; pauses: number; pausedSessions: number }
++    { day: string; topicId: string | null; sessions: number; focusMs: number; }
+   >();
+   for (const s of sessions) {
+     if (!s.endedAt) continue;
+@@ -61,12 +61,10 @@ export async function GET(req: Request) {
+     const day = dayOf(s.endedAt);
+     const key = `${day}|${s.topicId ?? ""}`;
+     const b = buckets.get(key) ?? {
+-      day, topicId: s.topicId, sessions: 0, focusMs: 0, pauses: 0, pausedSessions: 0,
++      day, topicId: s.topicId, sessions: 0, focusMs: 0,
+     };
+     b.sessions += 1;
+     b.focusMs += elapsedMs(s, pauses);
+-    b.pauses += pauses.length;
+-    if (pauses.length) b.pausedSessions += 1;
+     buckets.set(key, b);
+   }
+ 
+diff --git a/src/components/StatsView.tsx b/src/components/StatsView.tsx
+index f4fe247..b2ed2dd 100644
+--- a/src/components/StatsView.tsx
++++ b/src/components/StatsView.tsx
+@@ -111,9 +111,6 @@ function StatsBody({
+   const topMs = totals[0]?.focusMs ?? 0;
+   const untaggedInRange = data.untagged.filter((u) => inRange(u.day, bounds));
+   const rangeMs = inRows.reduce((n, r) => n + r.focusMs, 0);
+-  const rangeSessions = inRows.reduce((n, r) => n + r.sessions, 0);
+-  const rangePauses = inRows.reduce((n, r) => n + r.pauses, 0);
+-  const rangePausedSessions = inRows.reduce((n, r) => n + r.pausedSessions, 0);
+   const tasksDone = data.tasksDone
+     .filter((t) => inRange(t.day, bounds))
+     .reduce((n, t) => n + t.count, 0);
+@@ -222,25 +219,16 @@ function StatsBody({
+ 
+       <div className="pl-panel">
+         <h2 className="pl-h">
+-          Tasks &amp; pauses <span className="pl-count">{RANGE_LABEL[range].toLowerCase()}</span>
++          Tasks <span className="pl-count">{RANGE_LABEL[range].toLowerCase()}</span>
+         </h2>
+         <div className="st-tiles">
+           <Tile label="Tasks done" value={String(tasksDone)} />
+-          <Tile label="Pauses" value={String(rangePauses)} sub={`${perSession(rangePauses, rangeSessions)} per session`} />
+-          <Tile
+-            label="Paused sessions"
+-            value={rangeSessions ? `${Math.round((rangePausedSessions / rangeSessions) * 100)}%` : "–"}
+-            sub={`${rangePausedSessions} of ${rangeSessions}`}
+-          />
+         </div>
+       </div>
+     </>
+   );
+ }
+ 
+-const perSession = (pauses: number, sessions: number) =>
+-  sessions ? (pauses / sessions).toFixed(1) : "0";
+-
+ function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
+   return (
+     <div className="st-tile">
+diff --git a/src/lib/stats.ts b/src/lib/stats.ts
+index 838230d..98fe94f 100644
+--- a/src/lib/stats.ts
++++ b/src/lib/stats.ts
+@@ -6,8 +6,6 @@ export type DayRow = {
+   topicId: string | null;
+   sessions: number;
+   focusMs: number;
+-  pauses: number;
+-  pausedSessions: number;
+ };
+ export type TaskDay = { day: string; count: number };
+ /** A finished focus session that has no topic yet. */
+-- 
+2.43.0
+

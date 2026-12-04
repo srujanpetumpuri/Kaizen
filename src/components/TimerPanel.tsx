@@ -2,7 +2,9 @@
 import { Pause, Play, RotateCcw, SkipForward } from "lucide-react";
 import type { ReactNode } from "react";
 import type { useTimer } from "@/hooks/useTimer";
+import type { TopicsState } from "@/hooks/useTopics";
 import { SessionTorches } from "./SessionProgress";
+import { TopicPicker } from "./TopicPicker";
 
 type Timer = ReturnType<typeof useTimer>;
 
@@ -61,7 +63,14 @@ export function TimerClock({ timer }: { timer: Timer }) {
 }
 
 /** Slim strip under the stage: status, controls, sessions today. */
-export function TimerPanel({ timer }: { timer: Timer }) {
+export function TimerPanel({
+  timer,
+  topics,
+}: {
+  timer: Timer;
+  /** only passed when signed in; the picker is hidden without it */
+  topics?: TopicsState;
+}) {
   const { kind, status, pauses, start, pause, resume, reset } = timer;
 
   const label =
@@ -82,6 +91,12 @@ export function TimerPanel({ timer }: { timer: Timer }) {
       </span>
 
       <div className="nt-controls">
+        {topics && (
+          <TopicPicker
+            state={topics}
+            locked={status !== "idle" || kind === "break"}
+          />
+        )}
         {status === "running" ? (
           <IconButton label="Pause" primary onClick={pause}>
             <Pause {...ICON} />

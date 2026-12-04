@@ -27,7 +27,11 @@ type SessionsResponse = {
  * Signed out: runs locally. Signed in: every step is mirrored to /api/sessions,
  * and the server decides whether a session really counts.
  */
-export function useTimer(signedIn: boolean, taskId: string | null = null) {
+export function useTimer(
+  signedIn: boolean,
+  taskId: string | null = null,
+  topicId: string | null = null,
+) {
   const [kind, setKind] = useState<Kind>("focus");
   const [status, setStatus] = useState<Status>("idle");
   const [remaining, setRemaining] = useState(FOCUS_MS);
@@ -58,11 +62,15 @@ export function useTimer(signedIn: boolean, taskId: string | null = null) {
       sid.current = signedIn
         ? api<{ session: ApiSession }>("/api/sessions", {
             method: "POST",
-            json: { kind: k, taskId: k === "focus" ? taskId : null },
+            json: {
+              kind: k,
+              taskId: k === "focus" ? taskId : null,
+              topicId: k === "focus" ? topicId : null,
+            },
           }).then((r) => r?.session.id ?? null)
         : Promise.resolve(null);
     },
-    [signedIn, taskId],
+    [signedIn, taskId, topicId],
   );
 
   const finish = useCallback(() => {

@@ -37,6 +37,7 @@ export function AuthBar({
   const links = [
     { href: "/", label: "Timer" },
     { href: "/tasks", label: "Tasks" },
+    { href: "/stats", label: "Stats" },
   ];
   return (
     <div className="pl-auth">
