@@ -77,16 +77,7 @@ export function AuthBar({
           />
         </button>
         {pending ? null : user ? (
-          <>
-            <span>{user.name}</span>
-            <button
-              type="button"
-              className="nt-btn pl-small"
-              onClick={() => authClient.signOut()}
-            >
-              Sign out
-            </button>
-          </>
+          <span>{user.name}</span>
         ) : (
           <button
             type="button"

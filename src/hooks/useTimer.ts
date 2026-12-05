@@ -1,4 +1,5 @@
 "use client";
+import { playSound } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { dayEndISO, dayStartISO, today } from "@/lib/dates";
@@ -10,6 +11,7 @@ const MINUTE_MS = 60 * 1000;
 
 export type Kind = "focus" | "break";
 export type Status = "idle" | "running" | "paused";
+export type Mode = "focus" | "shortBreak" | "longBreak";
 
 type ApiSession = {
   id: string;
@@ -44,6 +46,9 @@ export function useTimer(
   const [total, setTotal] = useState(focusMs);
   const [remaining, setRemaining] = useState(focusMs);
   const [pauses, setPauses] = useState(0);
+  const [longBreak, setLongBreak] = useState(false);
+  // which mode the buttons have selected while idle; Start begins this one
+  const [picked, setPicked] = useState<Mode>("focus");
   const [sessionsToday, setSessionsToday] = useState(0);
   const deadline = useRef(0);
   // promise of the current server session id, so quick clicks never race the POST
@@ -53,7 +58,9 @@ export function useTimer(
     (action: string) => {
       if (!signedIn) return;
       sid.current.then(
-        (id) => id && api(`/api/sessions/${id}`, { method: "PATCH", json: { action } }),
+        (id) =>
+          id &&
+          api(`/api/sessions/${id}`, { method: "PATCH", json: { action } }),
       );
     },
     [signedIn],
@@ -69,6 +76,7 @@ export function useTimer(
             : settings.shortBreak;
       const ms = minutes * MINUTE_MS;
       setKind(k);
+      setLongBreak(k === "break" && longBreak);
       setTotal(ms);
       setPauses(0);
       setRemaining(ms);
@@ -91,6 +99,7 @@ export function useTimer(
 
   const finish = useCallback(() => {
     setRemaining(0);
+    playSound("complete");
     patch("complete");
     if (kind === "focus") {
       setSessionsToday((n) => n + 1);
@@ -98,6 +107,7 @@ export function useTimer(
       begin("break", (sessionsToday + 1) % ROUND === 0);
     } else {
       setKind("focus");
+      setPicked("focus");
       setStatus("idle");
     }
   }, [kind, sessionsToday, patch, begin]);
@@ -133,8 +143,11 @@ export function useTimer(
   const reset = useCallback(() => {
     if (kind === "break") patch("skip");
     else if (signedIn)
-      sid.current.then((id) => id && api(`/api/sessions/${id}`, { method: "DELETE" }));
+      sid.current.then(
+        (id) => id && api(`/api/sessions/${id}`, { method: "DELETE" }),
+      );
     setKind("focus");
+    setPicked("focus");
     setStatus("idle");
     setPauses(0);
   }, [kind, signedIn, patch]);
@@ -174,14 +187,36 @@ export function useTimer(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signedIn]);
 
+  // while idle the length follows the selected mode
+  const idleMs =
+    (picked === "focus"
+      ? settings.focus
+      : picked === "longBreak"
+        ? settings.longBreak
+        : settings.shortBreak) * MINUTE_MS;
+  const mode: Mode =
+    status === "idle"
+      ? picked
+      : kind === "focus"
+        ? "focus"
+        : longBreak
+          ? "longBreak"
+          : "shortBreak";
+
   return {
     kind,
     status,
-    total: status === "idle" ? focusMs : total,
-    remaining: status === "idle" ? focusMs : remaining,
+    mode,
+    total: status === "idle" ? idleMs : total,
+    remaining: status === "idle" ? idleMs : remaining,
     pauses,
+    longBreak,
     sessionsToday,
-    start: () => begin("focus"),
+    select: (m: Mode) => {
+      if (status === "idle") setPicked(m);
+    },
+    start: () =>
+      begin(picked === "focus" ? "focus" : "break", picked === "longBreak"),
     pause,
     resume,
     reset,

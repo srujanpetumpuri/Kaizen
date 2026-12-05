@@ -40,7 +40,7 @@ const COLLAPSE: SheetConfig = {
 };
 /** Spider that chases Newt while he runs: public/spider/run.png, 6 columns × 2 rows. */
 const SPIDER: SheetConfig = {
-  src: "/spider/run.png",
+  src: "/spider/run2.png",
   columns: 6,
   rows: 2,
   frames: 12,

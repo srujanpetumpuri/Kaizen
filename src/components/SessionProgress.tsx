@@ -98,10 +98,24 @@ function Torch({ lit }: { lit: boolean }) {
 export const cyclesDone = (sessionsToday: number) =>
   Math.floor(sessionsToday / ROUND);
 
-/** 4 torches, each turns from grey to a lit, flickering colour when a focus session is finished. Cycle count sits beside them. */
+/** Cycle count, shown above the mode buttons as "cycle:2". */
+export function CycleCount({ timer }: { timer: Timer }) {
+  const cycles = cyclesDone(timer.sessionsToday);
+  return (
+    <span
+      className="nt-cycle"
+      role="status"
+      title={`Sessions today: ${timer.sessionsToday}`}
+      aria-label={`${cycles} full ${cycles === 1 ? "cycle" : "cycles"} completed today`}
+    >
+      cycle:{cycles}
+    </span>
+  );
+}
+
+/** 4 torches, each turns from grey to a lit, flickering colour when a focus session is finished. */
 export function SessionTorches({ timer }: { timer: Timer }) {
   const { done } = roundState(timer);
-  const cycles = cyclesDone(timer.sessionsToday);
   return (
     <div className="nt-rounds" title={`Sessions today: ${timer.sessionsToday}`}>
       <div
@@ -113,13 +127,6 @@ export function SessionTorches({ timer }: { timer: Timer }) {
           <Torch key={i} lit={i < done} />
         ))}
       </div>
-      <span
-        className="nt-cycle"
-        role="status"
-        aria-label={`${cycles} full ${cycles === 1 ? "cycle" : "cycles"} completed today`}
-      >
-        cycle:{cycles}
-      </span>
     </div>
   );
 }

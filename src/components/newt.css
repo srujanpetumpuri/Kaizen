@@ -142,15 +142,43 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* slim control strip under the stage */
+/* slim control strip under the stage: two boxes split by a vertical line, left one wider */
 .nt-panel {
-  padding: 12px 16px;
+  padding: 12px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: stretch;
+}
+.nt-side {
+  padding: 0 16px;
   display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px 22px;
+  gap: 12px;
+}
+.nt-side-left {
+  gap: 18px;
+}
+.nt-cycle-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.nt-side-right {
+  border-left: 2px solid var(--line-hi);
+}
+@media (max-width: 560px) {
+  .nt-panel {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .nt-side-right {
+    border-left: 0;
+    border-top: 2px solid var(--line-hi);
+    padding-top: 12px;
+  }
 }
 .nt-state {
   font-size: 21px;
@@ -162,6 +190,21 @@ body {
   justify-content: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.nt-modes {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.nt-btn.nt-mode {
+  padding: 10px 14px;
+}
+.nt-btn.nt-mode[data-active] {
+  background: var(--gold);
+  color: #2a1c0c;
+  border-color: #ffe28a;
 }
 
 /* glass buttons */
@@ -287,7 +330,7 @@ body {
   }
 }
 
-/* torches + cycle count, side by side */
+/* torches row; the cycle count sits above the mode buttons */
 .nt-rounds {
   display: flex;
   align-items: flex-end;
@@ -317,7 +360,8 @@ body {
   transition: filter 0.6s ease;
 }
 .nt-torch[data-lit] {
-  filter: grayscale(0) brightness(1) drop-shadow(0 0 6px rgba(255, 150, 40, 0.85));
+  filter: grayscale(0) brightness(1)
+    drop-shadow(0 0 6px rgba(255, 150, 40, 0.85));
 }
 .nt-flame {
   transform-box: fill-box;

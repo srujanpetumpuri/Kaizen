@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { isSoundOn, playSound, setSoundOn } from "@/lib/sound";
 import { saveSettings, useSettings } from "@/hooks/useSettings";
 import {
   MAX_MINUTES,
@@ -91,9 +92,33 @@ function TimerTab() {
         ))}
       </div>
       <p className="st-hint">
-        {MIN_MINUTES}–{MAX_MINUTES} minutes. The long break comes after every 4th
-        pomodoro. Changes apply from the next session and are saved on this
+        {MIN_MINUTES}–{MAX_MINUTES} minutes. The long break comes after every
+        4th pomodoro. Changes apply from the next session and are saved on this
         browser.
+      </p>
+    </>
+  );
+}
+
+function SoundTab() {
+  const [on, setOn] = useState(isSoundOn);
+  return (
+    <>
+      <label className="st-field">
+        <span className="st-label">Sound effects</span>
+        <input
+          type="checkbox"
+          checked={on}
+          onChange={(e) => {
+            setOn(e.target.checked);
+            setSoundOn(e.target.checked);
+            if (e.target.checked) playSound("start");
+          }}
+        />
+      </label>
+      <p className="st-hint">
+        Plays a sound when you press start or reset and when a session ends.
+        Saved on this browser.
       </p>
     </>
   );
@@ -198,11 +223,11 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
           <section className="st-content">
             {tab === "timer" && <TimerTab />}
-            {tab === "sound" && (
-              <div className="st-empty">Sound options are coming soon.</div>
-            )}
+            {tab === "sound" && <SoundTab />}
             {tab === "appearance" && (
-              <div className="st-empty">Appearance options are coming soon.</div>
+              <div className="st-empty">
+                Appearance options are coming soon.
+              </div>
             )}
             {tab === "account" && <AccountTab />}
           </section>
