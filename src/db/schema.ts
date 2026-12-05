@@ -218,3 +218,41 @@ export const goals = pgTable(
   },
   (t) => [index("goals_user_period_idx").on(t.userId, t.period, t.periodStart)],
 );
+
+
+/* ════════════════ USER PREFS ════════════════
+   Optional pages a user switched on with the "+" menu in the header
+   (see src/lib/pages.ts for the ids). One row per user, made on first save. */
+
+export const userPrefs = pgTable("user_prefs", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  pages: text("pages")
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+
+/* ════════════════ TIMETABLE ════════════════
+   A repeating weekly timetable (the "Timetable" add-on, shown as a view in Tasks).
+   Blocks have no date: "Monday 09:00-10:00 Maths" is the same every week.
+   weekday: 0 = Monday ... 6 = Sunday. Times are "HH:MM" (24h) strings. */
+
+export const timetableBlocks = pgTable(
+  "timetable_blocks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    weekday: integer("weekday").notNull(),
+    startTime: text("start_time").notNull(),
+    endTime: text("end_time").notNull(),
+    title: text("title").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("timetable_user_day_idx").on(t.userId, t.weekday)],
+);

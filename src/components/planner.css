@@ -545,3 +545,69 @@
 .pl-goal[data-done] .pl-bar i {
   background: var(--leaf);
 }
+
+/* "+" menu for the optional pages (Timetable, Notes) */
+.pl-auth {
+  position: relative;
+  z-index: 100; /* keeps the menu above the stage and the tables below */
+}
+.pl-more {
+  position: relative;
+}
+.pl-more .nt-btn.st-icon {
+  width: 28px;
+  height: 28px;
+}
+.pl-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 100;
+  width: min(340px, calc(100vw - 24px));
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  background: #0e2016; /* solid, so the stage and tables never show through */
+  border: 2px solid var(--line-hi);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  font-size: 18px;
+  text-shadow: none;
+}
+.pl-menu-title {
+  padding-bottom: 10px;
+  font-family: var(--font-px);
+  font-size: 12px;
+  color: var(--gold);
+}
+.pl-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 2px solid var(--line);
+}
+.pl-menu-item:last-child {
+  padding-bottom: 0;
+}
+.pl-menu-name {
+  font-family: var(--font-px);
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.pl-menu > .st-hint {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 2px solid var(--line);
+}
+@media (max-width: 640px) {
+  .pl-more {
+    position: static;
+  }
+  .pl-menu {
+    left: 0;
+    right: 0;
+    width: auto;
+    top: 100%;
+  }
+}
