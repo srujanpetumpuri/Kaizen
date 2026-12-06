@@ -1,4 +1,5 @@
 "use client";
+import { useLayoutEffect, useRef } from "react";
 import type { Task, TaskActions } from "@/hooks/useTasks";
 import { addDays, dayLabel, fromStr } from "@/lib/dates";
 import { AddTask } from "./AddTask";
@@ -19,8 +20,24 @@ export function WeekView({
 }) {
   const t0 = todayStr;
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const scroller = useRef<HTMLDivElement>(null);
+
+  // the columns scroll sideways on narrow screens: bring today into view (or start at the left
+  // when today isn't in this week), on opening the view and when moving to another week
+  useLayoutEffect(() => {
+    const box = scroller.current;
+    if (!box) return;
+    const col = box.querySelector<HTMLElement>("[data-today]");
+    if (!col) return void (box.scrollLeft = 0);
+    const offset =
+      col.getBoundingClientRect().left -
+      box.getBoundingClientRect().left +
+      box.scrollLeft;
+    box.scrollLeft = offset - (box.clientWidth - col.offsetWidth) / 2;
+  }, [weekStart]);
+
   return (
-    <div className="pl-week">
+    <div className="pl-week" ref={scroller}>
       {days.map((d) => (
         <section
           key={d}
