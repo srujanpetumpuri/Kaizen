@@ -34,15 +34,23 @@ export function useTimetable(enabled: boolean) {
     return r !== null;
   }, []);
 
-  const update = useCallback(async (id: string, input: BlockInput) => {
-    const r = await api<{ block: Block }>(`/api/timetable/${id}`, {
-      method: "PATCH",
-      json: input,
-    });
-    if (r)
-      setBlocks((bs) => sorted(bs.map((b) => (b.id === id ? r.block : b))));
-    return r !== null;
-  }, []);
+  // optimistic, so a dragged block stays where it was dropped; a failed save reloads the truth
+  const update = useCallback(
+    async (id: string, input: BlockInput) => {
+      setBlocks((bs) =>
+        sorted(bs.map((b) => (b.id === id ? { ...b, ...input } : b))),
+      );
+      const r = await api<{ block: Block }>(`/api/timetable/${id}`, {
+        method: "PATCH",
+        json: input,
+      });
+      if (r)
+        setBlocks((bs) => sorted(bs.map((b) => (b.id === id ? r.block : b))));
+      else reload();
+      return r !== null;
+    },
+    [reload],
+  );
 
   const remove = useCallback(
     async (id: string) => {

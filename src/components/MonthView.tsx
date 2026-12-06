@@ -1,6 +1,8 @@
 "use client";
+import { useState } from "react";
 import type { Task } from "@/hooks/useTasks";
 import { addDays, fromStr, monthGridStart } from "@/lib/dates";
+import { TaskDialog } from "./TaskDialog";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -9,16 +11,19 @@ export function MonthView({
   todayStr,
   tasks,
   onPickDay,
+  onAdd,
 }: {
   date: string;
   todayStr: string;
   tasks: Task[];
   onPickDay: (date: string) => void;
+  onAdd: (title: string, date: string, time: string | null) => Promise<boolean>;
 }) {
   const first = monthGridStart(date);
   const month = date.slice(0, 7);
   const t0 = todayStr;
   const cells = Array.from({ length: 42 }, (_, i) => addDays(first, i));
+  const [adding, setAdding] = useState<string | null>(null);
 
   return (
     <div className="pl-month">
@@ -31,16 +36,39 @@ export function MonthView({
         const list = tasks.filter((t) => t.dueDate === d);
         const done = list.filter((t) => t.completed).length;
         return (
-          <button
+          // click empty space in a cell to add a task (pop-up); the day number opens the day view
+          <div
             key={d}
-            type="button"
             className="pl-cell"
+            role="group"
             data-dim={!d.startsWith(month) || undefined}
             data-today={d === t0 || undefined}
-            onClick={() => onPickDay(d)}
             aria-label={`${d}, ${list.length} tasks`}
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest("button, input")) return;
+              setAdding(d);
+            }}
           >
-            <b>{fromStr(d).getDate()}</b>
+            <div className="pl-cellhead">
+              <button
+                type="button"
+                className="pl-daynum"
+                onClick={() => onPickDay(d)}
+                title="Open this day"
+                aria-label={`Open ${d}`}
+              >
+                {fromStr(d).getDate()}
+              </button>
+              <button
+                type="button"
+                className="pl-cellplus"
+                onClick={() => setAdding(d)}
+                title="Add a task"
+                aria-label={`Add a task on ${d}`}
+              >
+                +
+              </button>
+            </div>
             {list.slice(0, 2).map((t) => (
               <span
                 key={t.id}
@@ -51,16 +79,30 @@ export function MonthView({
               </span>
             ))}
             {list.length > 2 && (
-              <span className="pl-more">+{list.length - 2} more</span>
+              <button
+                type="button"
+                className="pl-more pl-morebtn"
+                onClick={() => onPickDay(d)}
+              >
+                +{list.length - 2} more
+              </button>
             )}
             {list.length > 0 && (
               <span className="pl-badge">
                 {done}/{list.length}
               </span>
             )}
-          </button>
+          </div>
         );
       })}
+      {adding && (
+        <TaskDialog
+          key={adding}
+          date={adding}
+          onSave={onAdd}
+          onClose={() => setAdding(null)}
+        />
+      )}
     </div>
   );
 }

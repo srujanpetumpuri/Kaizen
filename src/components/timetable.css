@@ -61,39 +61,132 @@
     transparent var(--row)
   );
 }
-.tt-col:hover {
-  background-color: rgba(255, 255, 255, 0.04);
+/* the hour under the mouse (what a click there would add); never the whole column */
+.tt-slot {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  pointer-events: none;
+  color: var(--gold);
+  font-size: 22px;
+  line-height: 1;
+  background: rgba(242, 201, 76, 0.12);
+  border: 1px dashed rgba(242, 201, 76, 0.7);
+  border-radius: 4px;
+}
+
+/* where a dragged card will land: the square it snaps into */
+.tt-target {
+  z-index: 1;
+  background: rgba(242, 201, 76, 0.16);
+  border: 2px solid var(--gold);
+}
+.tt-target[data-invalid] {
+  background: rgba(255, 156, 138, 0.18);
+  border-color: #ff9c8a;
+}
+
+/* activity card: soft tinted fill, coloured edge on the left, rounded */
+.tt {
+  user-select: none;
+  -webkit-user-select: none;
 }
 .tt-block {
+  --c: #8a9099;
   position: absolute;
   left: 3px;
   right: 3px;
+  z-index: 2;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 3px 6px;
+  justify-content: flex-start;
+  gap: 1px;
+  padding: 3px 24px 3px 9px;
   overflow: hidden;
   text-align: left;
   font: inherit;
-  font-size: 18px;
+  font-size: 19px;
   line-height: 1;
   color: var(--text);
-  border: 2px solid;
-  border-radius: 0;
-  cursor: pointer;
+  background: color-mix(in srgb, var(--c) 26%, #0e2016);
+  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+  border-left: 5px solid var(--c);
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  cursor: grab;
+  touch-action: none; /* so a finger can drag it instead of scrolling */
+  transition:
+    background 0.12s,
+    box-shadow 0.12s;
 }
 .tt-block:hover {
-  filter: brightness(1.25);
+  background: color-mix(in srgb, var(--c) 40%, #0e2016);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
 }
 .tt-block:focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: 1px;
 }
+.tt-block-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .tt-block-time {
   font-size: 15px;
-  opacity: 0.85;
+  opacity: 0.7;
   white-space: nowrap;
+}
+.tt-block[data-dragging] {
+  z-index: 6;
+  transition: box-shadow 0.12s; /* no glide while held: it follows the pointer exactly */
+  cursor: grabbing;
+  opacity: 0.92;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+}
+/* released: a quick glide into the square it snaps to */
+.tt-block[data-settling] {
+  transition:
+    transform 0.12s ease-out,
+    box-shadow 0.12s;
+}
+.tt-ghost {
+  border-style: dashed;
+  border-left-style: solid;
+}
+.tt-dup {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.4);
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0;
+}
+.tt-block:hover .tt-dup,
+.tt-block:focus-within .tt-dup {
+  opacity: 1;
+}
+.tt-dup:hover {
+  background: var(--gold);
+  color: #2a1c0c;
+}
+@media (hover: none) {
+  .tt-dup {
+    opacity: 1;
+  }
 }
 
 /* add / edit dialog */

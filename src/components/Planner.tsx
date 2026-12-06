@@ -194,6 +194,7 @@ function PlannerBody({
             todayStr={initialDate}
             tasks={tasks}
             onPickDay={pickDay}
+            onAdd={add}
           />
           <GoalsPanel period="month" start={startOfMonth(date)} />
         </div>

@@ -446,7 +446,7 @@
   padding: 4px 6px;
   background: var(--glass-row);
   border: 2px solid var(--line);
-  cursor: pointer;
+  cursor: cell; /* click empty space to add a task */
   overflow: hidden;
   text-shadow: inherit;
 }
@@ -460,9 +460,61 @@
   border-color: var(--gold);
   box-shadow: inset 0 0 0 2px var(--gold);
 }
-.pl-cell b {
+.pl-cellhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pl-daynum,
+.pl-cellplus,
+.pl-morebtn {
+  font: inherit;
+  color: inherit;
+  text-shadow: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.pl-daynum {
   font-size: 20px;
-  font-weight: 400;
+  min-width: 24px;
+  text-align: left;
+}
+.pl-daynum:hover {
+  color: var(--gold);
+  text-decoration: underline;
+}
+.pl-cellplus {
+  width: 22px;
+  height: 22px;
+  font-size: 20px;
+  line-height: 1;
+  opacity: 0;
+  border: 2px solid var(--line-hi);
+}
+.pl-cell:hover .pl-cellplus,
+.pl-cell:focus-within .pl-cellplus,
+.pl-cellplus:focus-visible {
+  opacity: 1;
+}
+.pl-cellplus:hover {
+  background: var(--gold);
+  color: #2a1c0c;
+  text-shadow: none;
+}
+.pl-daynum:focus-visible,
+.pl-cellplus:focus-visible,
+.pl-morebtn:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.pl-morebtn {
+  text-align: left;
+}
+.pl-morebtn:hover {
+  opacity: 1;
+  color: var(--gold);
 }
 .pl-chip {
   font-size: 16px;
@@ -484,6 +536,11 @@
   margin-top: auto;
   font-size: 17px;
   color: var(--gold);
+}
+@media (hover: none) {
+  .pl-cellplus {
+    opacity: 1;
+  }
 }
 @media (max-width: 600px) {
   .pl-cell {
