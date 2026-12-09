@@ -9,6 +9,7 @@ import {
   addDays,
   addMonths,
   dayLabel,
+  fromStr,
   monthGridStart,
   shortDayTitle,
   startOfMonth,
@@ -21,7 +22,7 @@ import { MonthView } from "./MonthView";
 import { GoalsPanel } from "./GoalsPanel";
 import { TimetableView } from "./TimetableView";
 
-type View = "day" | "week" | "month" | "timetable";
+type View = "day" | "week" | "month";
 
 type PlannerProps = {
   signedIn: boolean;
@@ -47,12 +48,14 @@ function PlannerBody({
   pending,
   initialDate,
 }: PlannerProps & { initialDate: string }) {
-  const [picked, setPicked] = useState<View>("day");
+  const [view, setView] = useState<View>("day");
+  // Tasks <-> Timetable toggle; only meaningful in the day and week views
+  const [showTimetable, setShowTimetable] = useState(false);
   const { data: session } = authClient.useSession();
   const { pages, ready, toggle } = usePages(session?.user?.id ?? null);
   const hasTimetable = pages.includes("timetable");
-  // removing the add-on from the "+" menu drops you back to the week view
-  const view: View = picked === "timetable" && !hasTimetable ? "week" : picked;
+  // the month view has no timetable; neither does a user who has removed the add-on
+  const ttOn = showTimetable && hasTimetable && view !== "month";
   const [date, setDate] = useState(initialDate);
   const pathname = usePathname();
 
@@ -61,7 +64,7 @@ function PlannerBody({
   const [from, to] =
     view === "day"
       ? [date, date]
-      : view === "week" || view === "timetable"
+      : view === "week"
         ? [weekStart, addDays(weekStart, 6)]
         : [gridStart, addDays(gridStart, 41)];
 
@@ -108,7 +111,17 @@ function PlannerBody({
     );
   const pickDay = (d: string) => {
     setDate(d);
-    setPicked("day");
+    setView("day");
+    setShowTimetable(false);
+  };
+
+  // Monday = 0, matching the timetable's weekdays
+  const weekday = (fromStr(date).getDay() + 6) % 7;
+
+  const toggleTimetable = () => {
+    // the first press also switches the timetable add-on on
+    if (!ttOn && !hasTimetable) void toggle("timetable");
+    setShowTimetable(!ttOn);
   };
 
   const title =
@@ -122,10 +135,11 @@ function PlannerBody({
     <div className="pl-panel pl-flush">
       <div className="pl-top">
         <h1 className="pl-heading">
-          {view === "timetable" ? "Timetable" : "Tasks"}
+          {ttOn ? "Timetable" : "Tasks"}
         </h1>
         <div className="pl-nav">
-          {view !== "timetable" && (
+          {/* the week timetable repeats every week, so it has no date to step through */}
+          {!(ttOn && view === "week") && (
             <>
               <button
                 type="button"
@@ -146,31 +160,52 @@ function PlannerBody({
               </button>
             </>
           )}
+          {view !== "month" && (
+            <button
+              type="button"
+              className="nt-btn pl-small"
+              data-primary={ttOn || undefined}
+              aria-pressed={ttOn}
+              disabled={!hasTimetable && !ready}
+              onClick={toggleTimetable}
+              title={
+                ttOn
+                  ? "Back to tasks"
+                  : view === "day"
+                    ? "Show this day's timetable"
+                    : "Show the weekly timetable"
+              }
+            >
+              {ttOn ? "Tasks" : hasTimetable ? "Timetable" : "+ Timetable"}
+            </button>
+          )}
           <select
             className="pl-select"
             value={view}
-            onChange={(e) => {
-              const v = e.target.value as View;
-              // choosing "+ Add timetable" switches the add-on on, then opens it
-              if (v === "timetable" && !hasTimetable) void toggle("timetable");
-              setPicked(v);
-            }}
+            onChange={(e) => setView(e.target.value as View)}
             aria-label="View"
           >
             <option value="day">Day</option>
             <option value="week">Week</option>
             <option value="month">Month</option>
-            <option value="timetable" disabled={!hasTimetable && !ready}>
-              {hasTimetable ? "Timetable" : "+ Add timetable"}
-            </option>
           </select>
         </div>
       </div>
 
-      {view === "day" && (
+      {view === "day" && ttOn && (
+        <div className="pl-body">
+          <TimetableView key={`day-${weekday}`} weekday={weekday} />
+        </div>
+      )}
+      {view === "day" && !ttOn && (
         <DayView date={date} tasks={tasks} actions={actions} />
       )}
-      {view === "week" && (
+      {view === "week" && ttOn && (
+        <div className="pl-body">
+          <TimetableView key="week" />
+        </div>
+      )}
+      {view === "week" && !ttOn && (
         <div className="pl-body">
           <WeekView
             weekStart={weekStart}
@@ -180,11 +215,6 @@ function PlannerBody({
             onPickDay={pickDay}
           />
           <GoalsPanel period="week" start={weekStart} />
-        </div>
-      )}
-      {view === "timetable" && (
-        <div className="pl-body">
-          <TimetableView />
         </div>
       )}
       {view === "month" && (

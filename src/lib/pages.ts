@@ -21,7 +21,7 @@ export const PAGES = [
   },
 ] as const satisfies readonly AddOn[];
 
-/** What the "+" menu lists: add-ons with their own page. The timetable is added from the Tasks view menu instead. */
+/** What the "+" menu lists: add-ons with their own page. The timetable is added from the Tasks view's Timetable toggle instead. */
 export const MENU_PAGES = PAGES.filter((p) => "href" in p);
 
 export type PageId = (typeof PAGES)[number]["id"];
