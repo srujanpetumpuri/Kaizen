@@ -1,0 +1,239 @@
+/* Weekly timetable view (palette comes from newt.css) */
+.tt-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+.tt-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.tt-hint {
+  margin: 0;
+  font-size: 20px;
+  opacity: 0.8;
+}
+.tt-wrap {
+  overflow-x: auto;
+}
+.tt {
+  min-width: 680px;
+  display: grid;
+  grid-template-columns: 56px repeat(7, minmax(0, 1fr));
+}
+.tt-head {
+  padding: 8px 0;
+  text-align: center;
+  font-family: var(--font-px);
+  font-size: 11px;
+  color: var(--gold);
+  border-bottom: 2px solid var(--line-hi);
+}
+.tt-corner {
+  border-bottom: 2px solid var(--line-hi);
+}
+.tt-axis {
+  position: relative;
+}
+.tt-hour {
+  position: absolute;
+  right: 8px;
+  font-size: 16px;
+  line-height: 1;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+.tt-col {
+  position: relative;
+  cursor: pointer;
+  border-left: 2px solid var(--line);
+  /* a line at the top of every hour */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--line) 0,
+    var(--line) 1px,
+    transparent 1px,
+    transparent var(--row)
+  );
+}
+/* the hour under the mouse (what a click there would add); never the whole column */
+.tt-slot {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  pointer-events: none;
+  color: var(--gold);
+  font-size: 22px;
+  line-height: 1;
+  background: rgba(242, 201, 76, 0.12);
+  border: 1px dashed rgba(242, 201, 76, 0.7);
+  border-radius: 4px;
+}
+
+/* where a dragged card will land: the square it snaps into */
+.tt-target {
+  z-index: 1;
+  background: rgba(242, 201, 76, 0.16);
+  border: 2px solid var(--gold);
+}
+.tt-target[data-invalid] {
+  background: rgba(255, 156, 138, 0.18);
+  border-color: #ff9c8a;
+}
+
+/* activity card: soft tinted fill, coloured edge on the left, rounded */
+.tt {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tt-block {
+  --c: #8a9099;
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  z-index: 2;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 1px;
+  padding: 3px 24px 3px 9px;
+  overflow: hidden;
+  text-align: left;
+  font: inherit;
+  font-size: 19px;
+  line-height: 1;
+  color: var(--text);
+  background: color-mix(in srgb, var(--c) 26%, #0e2016);
+  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+  border-left: 5px solid var(--c);
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  cursor: grab;
+  touch-action: none; /* so a finger can drag it instead of scrolling */
+  transition:
+    background 0.12s,
+    box-shadow 0.12s;
+}
+.tt-block:hover {
+  background: color-mix(in srgb, var(--c) 40%, #0e2016);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+.tt-block:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 1px;
+}
+.tt-block-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tt-block-time {
+  font-size: 15px;
+  opacity: 0.7;
+  white-space: nowrap;
+}
+.tt-block[data-dragging] {
+  z-index: 6;
+  transition: box-shadow 0.12s; /* no glide while held: it follows the pointer exactly */
+  cursor: grabbing;
+  opacity: 0.92;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+}
+/* released: a quick glide into the square it snaps to */
+.tt-block[data-settling] {
+  transition:
+    transform 0.12s ease-out,
+    box-shadow 0.12s;
+}
+.tt-ghost {
+  border-style: dashed;
+  border-left-style: solid;
+}
+.tt-dup {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.4);
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0;
+}
+.tt-block:hover .tt-dup,
+.tt-block:focus-within .tt-dup {
+  opacity: 1;
+}
+.tt-dup:hover {
+  background: var(--gold);
+  color: #2a1c0c;
+}
+@media (hover: none) {
+  .tt-dup {
+    opacity: 1;
+  }
+}
+
+/* add / edit dialog */
+.tt-dialog {
+  width: min(400px, calc(100vw - 24px));
+  padding: 0;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 20px;
+  background: #0e2016;
+  border: 2px solid var(--line-hi);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.tt-dialog::backdrop {
+  background: rgba(4, 12, 8, 0.6);
+  backdrop-filter: blur(4px);
+}
+.tt-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+}
+.tt-field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.tt-label {
+  font-family: var(--font-px);
+  font-size: 10px;
+  color: var(--gold);
+}
+.tt-row {
+  display: flex;
+  gap: 10px;
+}
+.tt-error {
+  margin: 0;
+  color: #ff9c8a;
+}
+.tt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.tt-delete {
+  margin-right: auto;
+}

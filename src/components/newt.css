@@ -1,0 +1,489 @@
+@import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap");
+
+/* ══════════ FOREST GLASS THEME: tweak the palette here ══════════ */
+:root {
+  --bg: #0b1410; /* fallback behind the forest image */
+  --glass: rgba(14, 32, 22, 0.52); /* panels: tinted frosted glass */
+  --glass-row: rgba(255, 255, 255, 0.08); /* rows / cells inside a panel */
+  --glass-input: rgba(0, 0, 0, 0.32); /* inputs, check boxes, bars */
+  --glass-btn: rgba(255, 255, 255, 0.14); /* buttons, tabs, icon buttons */
+  --line: rgba(255, 255, 255, 0.22); /* soft glass edge */
+  --line-hi: rgba(255, 255, 255, 0.42); /* brighter glass edge */
+  --text: #f4efd8; /* parchment cream */
+  --gold: #f2c94c; /* firefly: primary buttons, accents */
+  --leaf: #7ec850; /* done / progress */
+  --leaf-dark: #4f8f33;
+  --font-ui: "VT323", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-px:
+    "Press Start 2P", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+}
+.nt-page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  display: grid;
+  align-content: start; /* top-aligned, so the navbar sits in the same spot on every page */
+  justify-items: center;
+  padding: clamp(16px, 5vh, 56px) 16px 16px;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #0b1410, #112419);
+  font-family: var(--font-ui);
+  font-size: 20px;
+  line-height: 1.15;
+  color: var(--text);
+}
+.nt-card {
+  width: 100%;
+  max-width: 1000px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* page background: wide forest, scaled up crisp, with a soft dark veil for readability */
+.nt-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+.nt-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(4, 12, 8, 0.25), rgba(4, 12, 8, 0.5));
+}
+
+/* glass: stage frame, timer panel, planner panel */
+.nt-stage,
+.nt-panel,
+.pl-panel {
+  border: 2px solid var(--line-hi);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+.nt-panel,
+.pl-panel {
+  position: relative;
+  background: var(--glass);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+/* stage */
+.nt-stage {
+  position: relative;
+  height: 340px;
+  overflow: hidden;
+  background: rgba(14, 32, 22, 0.3);
+  isolation: isolate;
+}
+.nt-layer {
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat-x;
+  image-rendering: pixelated;
+}
+/* spider: parked off-screen left; slides in behind Newt while he runs */
+.nt-chaser {
+  position: absolute;
+  bottom: 24px;
+  right: calc(50% + 90px);
+  z-index: 9;
+  pointer-events: none;
+  transform: translateX(calc(-50vw - 100%));
+  transition: transform 2s ease-in;
+}
+.nt-chaser[data-active] {
+  transform: translateX(0);
+  transition: transform 5s cubic-bezier(0.3, 0.1, 0.3, 1);
+}
+.nt-actor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* clock: floats at the top of the stage, over the forest */
+.nt-hud {
+  position: absolute;
+  top: 36%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.nt-clock {
+  font-family: var(--font-px);
+  font-size: 56px;
+  line-height: 1;
+  color: #fff;
+  text-shadow:
+    3px 3px 0 rgba(0, 0, 0, 0.55),
+    0 0 22px rgba(0, 0, 0, 0.5);
+  font-variant-numeric: tabular-nums;
+}
+
+/* slim control strip under the stage: two boxes split by a vertical line, left one wider */
+.nt-panel {
+  padding: 12px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: stretch;
+}
+.nt-side {
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.nt-side-left {
+  gap: 18px;
+}
+.nt-cycle-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.nt-side-right {
+  border-left: 2px solid var(--line-hi);
+}
+@media (max-width: 560px) {
+  .nt-panel {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .nt-side-right {
+    border-left: 0;
+    border-top: 2px solid var(--line-hi);
+    padding-top: 12px;
+  }
+}
+.nt-state {
+  font-size: 21px;
+  opacity: 0.95;
+  text-align: center;
+}
+.nt-controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.nt-modes {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.nt-btn.nt-mode {
+  padding: 10px 14px;
+}
+.nt-btn.nt-mode[data-active] {
+  background: var(--gold);
+  color: #2a1c0c;
+  border-color: #ffe28a;
+}
+
+/* glass buttons */
+.nt-btn {
+  font-family: var(--font-px);
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 12px 18px;
+  color: var(--text);
+  background: var(--glass-btn);
+  border: 2px solid var(--line-hi);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.nt-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.24);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
+}
+.nt-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+.nt-btn[data-primary] {
+  background: var(--gold);
+  color: #2a1c0c;
+  border-color: #ffe28a;
+  text-shadow: none;
+}
+.nt-btn[data-primary]:hover:not(:disabled) {
+  background: #ffd965;
+}
+.nt-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.nt-btn:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+.nt-btn.nt-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+}
+.nt-missing {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  border: 2px dashed var(--gold);
+  color: var(--gold);
+  font-size: 16px;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nt-btn {
+    transition: none;
+  }
+}
+/* ══════════ ROUND PROGRESS: torches + loading line ══════════ */
+
+/* loading line: very top of the stage, one checkpoint icon every 25 min */
+.nt-topbar {
+  position: absolute;
+  top: 14px;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+.nt-quest {
+  padding: 0 26px; /* room for the last icon, which sits on the right end */
+}
+.nt-quest-track {
+  position: relative;
+  height: 12px;
+  background: var(--glass-input);
+  border: 2px solid var(--line-hi);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+.nt-quest-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--leaf) 0 6px,
+    var(--leaf-dark) 6px 8px
+  );
+  transition: transform 0.25s linear; /* smooths the 200 ms timer ticks */
+}
+.nt-quest-stop {
+  position: absolute;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  color: rgba(244, 239, 216, 0.55);
+  background: rgba(14, 32, 22, 0.85);
+  border: 2px solid var(--line-hi);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  transition:
+    background 0.3s,
+    color 0.3s,
+    border-color 0.3s;
+}
+.nt-quest-stop[data-reached] {
+  color: #2a1c0c;
+  background: var(--gold);
+  border-color: #ffe28a;
+  animation: nt-pop 0.4s steps(4) 1;
+}
+@keyframes nt-pop {
+  50% {
+    transform: translate(-50%, -50%) scale(1.3);
+  }
+}
+
+/* torches row; the cycle count sits above the mode buttons */
+.nt-rounds {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+.nt-cycle {
+  align-self: center;
+  font-family: var(--font-px);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--gold);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* torches: 4 per round, grey until a session is finished */
+.nt-torches {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+.nt-torch {
+  width: 27px; /* 3× the 9 px grid, keeps the pixels crisp */
+  height: 51px;
+  overflow: visible;
+  filter: grayscale(1) brightness(0.5) drop-shadow(0 0 0 rgba(255, 150, 40, 0));
+  transition: filter 0.6s ease;
+}
+.nt-torch[data-lit] {
+  filter: grayscale(0) brightness(1)
+    drop-shadow(0 0 6px rgba(255, 150, 40, 0.85));
+}
+.nt-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.nt-torch[data-lit] .nt-flame {
+  animation: nt-flicker 0.7s steps(1, end) infinite;
+}
+@keyframes nt-flicker {
+  0% {
+    transform: scaleY(1);
+  }
+  25% {
+    transform: scaleY(1.08);
+  }
+  50% {
+    transform: scaleY(0.94);
+  }
+  75% {
+    transform: scaleY(1.04);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nt-torch[data-lit] .nt-flame,
+  .nt-quest-stop[data-reached] {
+    animation: none;
+  }
+  .nt-quest-fill,
+  .nt-torch,
+  .nt-quest-stop {
+    transition: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .nt-clock {
+    font-size: 34px;
+  }
+}
+
+/* ══════════ TOPIC PICKER (next to the play button) ══════════ */
+.nt-topic {
+  position: relative;
+}
+.nt-btn.nt-topic-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 14px;
+  max-width: 220px;
+}
+.nt-topic-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nt-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(0, 0, 0, 0.55);
+  box-sizing: border-box;
+}
+.nt-topic-pop {
+  position: absolute;
+  z-index: 50;
+  left: 0;
+  bottom: calc(100% + 10px); /* opens upward over the stage */
+  width: 260px;
+  max-width: calc(100vw - 48px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(10, 24, 16, 0.94);
+  border: 2px solid var(--line-hi);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.nt-topic-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 190px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.nt-topic-opt {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 22px;
+  text-align: left;
+  color: var(--text);
+  background: var(--glass-row);
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.nt-topic-opt:hover {
+  border-color: var(--line-hi);
+}
+.nt-topic-opt[aria-selected="true"] {
+  border-color: var(--gold);
+}
+.nt-topic-opt:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.nt-topic-new {
+  display: flex;
+  gap: 6px;
+}
+.nt-topic-new .pl-input {
+  padding: 2px 8px;
+  font-size: 20px;
+}
+.nt-topic-new .pl-icon:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

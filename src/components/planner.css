@@ -1,0 +1,670 @@
+/* Planner: task box, calendar views, goals (glass; palette lives in newt.css) */
+.pl-panel {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+.pl-auth {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px;
+  min-height: 64px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+.pl-auth-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pl-brand {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.pl-links {
+  display: flex;
+  gap: 6px;
+}
+.pl-link {
+  font-family: var(--font-px);
+  font-size: 14px;
+  color: var(--text);
+  text-decoration: none;
+  padding: 12px 16px;
+  border: 2px solid transparent;
+}
+.pl-link:hover {
+  color: var(--gold);
+  border-color: var(--line);
+}
+.pl-link[aria-current="page"] {
+  color: #2a1c0c;
+  background: var(--gold);
+  border-color: #ffe28a;
+  text-shadow: none;
+}
+.pl-link:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.pl-logo {
+  display: block;
+  height: 64px;
+  width: auto;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+}
+
+.pl-flush {
+  padding: 0;
+  gap: 0;
+}
+.pl-flush .pl-top {
+  padding: 14px 16px;
+}
+.pl-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0 16px 16px;
+}
+.pl-top {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pl-heading {
+  margin: 0 auto 0 0; /* pushes the date controls to the right corner */
+  font-family: var(--font-px);
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--gold);
+}
+.pl-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pl-range {
+  min-width: 13ch; /* fixed width so the arrows don't jump between dates */
+  text-align: center;
+  font-size: 24px;
+  white-space: nowrap;
+}
+.pl-select,
+.pl-input,
+.pl-date,
+.pl-num {
+  font: inherit;
+  font-size: 20px;
+  color: var(--text);
+  background: var(--glass-input);
+  border: 2px solid var(--line-hi);
+  padding: 4px 10px;
+  border-radius: 0;
+  color-scheme: dark;
+}
+.pl-input {
+  flex: 1;
+  min-width: 0;
+}
+.pl-select {
+  cursor: pointer;
+}
+.pl-date {
+  padding: 1px 6px;
+  font-size: 18px;
+  border-width: 2px;
+}
+.pl-num {
+  width: 76px;
+}
+.pl-unit {
+  flex: 0 1 190px;
+}
+.pl-input::placeholder {
+  color: rgba(244, 239, 216, 0.55);
+}
+.pl-input:focus-visible,
+.pl-select:focus-visible,
+.pl-date:focus-visible,
+.pl-num:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.nt-btn.pl-small {
+  padding: 9px 12px;
+  font-size: 10px;
+}
+
+.pl-add {
+  display: flex;
+  gap: 8px;
+}
+
+.pl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pl-task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--glass-row);
+  border: 2px solid var(--line);
+  padding: 6px 10px;
+}
+.pl-task[data-done] {
+  border-color: var(--leaf-dark);
+}
+.pl-task[data-done] .pl-title {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.pl-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 22px;
+}
+.pl-time {
+  color: var(--gold);
+  margin-right: 8px;
+}
+.pl-check {
+  flex: none;
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: var(--glass-input);
+  border: 2px solid var(--line-hi);
+  cursor: pointer;
+}
+.pl-check[data-on] {
+  background: var(--leaf);
+  border-color: var(--leaf);
+}
+.pl-check[data-on]::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  background: rgba(10, 24, 16, 0.85);
+}
+.pl-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex: none;
+}
+.pl-icon {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--text);
+  background: var(--glass-btn);
+  border: 2px solid var(--line-hi);
+  cursor: pointer;
+}
+.pl-icon:hover {
+  background: var(--gold);
+  color: #2a1c0c;
+  text-shadow: none;
+}
+.pl-icon:focus-visible,
+.pl-check:focus-visible,
+.pl-cell:focus-visible,
+.pl-dayhead:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.pl-empty {
+  margin: 0;
+  font-size: 20px;
+  opacity: 0.8;
+  text-align: center;
+  padding: 10px;
+}
+.pl-h {
+  margin: 0;
+  font-family: var(--font-px);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--gold);
+}
+/* day: tasks as a table  (Task | Time | Done) */
+.pl-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  background: var(--glass-row);
+  border: 0; /* the panel frame is the outer border */
+}
+.pl-table th,
+.pl-table td {
+  border: 2px solid var(--line);
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: middle;
+}
+.pl-table th {
+  font-family: var(--font-px);
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--gold);
+  background: rgba(0, 0, 0, 0.28);
+  padding: 12px 10px;
+}
+.pl-table thead th {
+  border-top-color: var(--line-hi);
+}
+.pl-table tr > :first-child {
+  border-left: 0;
+}
+.pl-table tr > :last-child {
+  border-right: 0;
+}
+.pl-table tbody tr:last-child > td {
+  border-bottom: 0;
+}
+.pl-col-time {
+  width: 170px;
+}
+.pl-col-done {
+  width: 120px;
+}
+.pl-table .pl-td-done {
+  text-align: center;
+}
+.pl-count {
+  margin-left: 8px;
+  color: var(--text);
+  opacity: 0.85;
+}
+.pl-table .pl-title {
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+.pl-row[data-done] .pl-title {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.pl-table .pl-check {
+  display: inline-block;
+  vertical-align: middle;
+}
+.pl-table .pl-input,
+.pl-table .pl-date {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+.pl-table .pl-input {
+  padding: 2px 8px;
+  font-size: 22px;
+}
+.pl-slot:focus-within td {
+  background: rgba(255, 214, 94, 0.08);
+}
+@media (max-width: 600px) {
+  .pl-col-time {
+    width: 142px;
+  }
+  .pl-col-done {
+    width: 78px;
+  }
+  .pl-table th,
+  .pl-table td {
+    padding: 6px;
+  }
+  .pl-count {
+    display: none;
+  }
+  .pl-heading {
+    font-size: 15px;
+  }
+  .pl-flush .pl-top {
+    padding: 12px;
+  }
+  .pl-body {
+    padding: 0 12px 12px;
+  }
+  .pl-auth {
+    flex-wrap: wrap;
+  }
+  .pl-logo {
+    height: 52px;
+  }
+  .pl-brand {
+    gap: 12px;
+  }
+  .pl-link {
+    font-size: 11px;
+    padding: 10px;
+  }
+  .pl-nav {
+    gap: 6px;
+  }
+  .pl-range {
+    font-size: 20px;
+    min-width: 12ch;
+  }
+  .pl-table .pl-input {
+    font-size: 18px;
+  }
+}
+
+/* week */
+.pl-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(180px, 1fr));
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+.pl-daycol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 2px solid var(--line);
+  padding: 8px;
+  background: var(--glass-row);
+  min-height: 170px;
+}
+.pl-daycol[data-today] {
+  border-color: var(--gold);
+}
+.pl-dayhead {
+  font: inherit;
+  font-size: 22px;
+  color: var(--text);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.pl-dayhead b {
+  color: var(--gold);
+  font-weight: 400;
+}
+.pl-daycol .pl-task {
+  background: rgba(255, 255, 255, 0.07);
+  padding: 3px 6px;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pl-daycol .pl-title {
+  font-size: 19px;
+}
+.pl-daycol .pl-icon {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+}
+.pl-daycol .pl-input {
+  padding: 1px 6px;
+  font-size: 18px;
+}
+.pl-daycol .nt-btn.pl-small {
+  padding: 4px 8px;
+}
+
+/* month */
+.pl-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.pl-wd {
+  text-align: center;
+  font-size: 18px;
+  opacity: 0.8;
+}
+.pl-cell {
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 92px;
+  padding: 4px 6px;
+  background: var(--glass-row);
+  border: 2px solid var(--line);
+  cursor: cell; /* click empty space to add a task */
+  overflow: hidden;
+  text-shadow: inherit;
+}
+.pl-cell:hover {
+  border-color: var(--gold);
+}
+.pl-cell[data-dim] {
+  opacity: 0.45;
+}
+.pl-cell[data-today] {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+.pl-cellhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pl-daynum,
+.pl-cellplus,
+.pl-morebtn {
+  font: inherit;
+  color: inherit;
+  text-shadow: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.pl-daynum {
+  font-size: 20px;
+  min-width: 24px;
+  text-align: left;
+}
+.pl-daynum:hover {
+  color: var(--gold);
+  text-decoration: underline;
+}
+.pl-cellplus {
+  width: 22px;
+  height: 22px;
+  font-size: 20px;
+  line-height: 1;
+  opacity: 0;
+  border: 2px solid var(--line-hi);
+}
+.pl-cell:hover .pl-cellplus,
+.pl-cell:focus-within .pl-cellplus,
+.pl-cellplus:focus-visible {
+  opacity: 1;
+}
+.pl-cellplus:hover {
+  background: var(--gold);
+  color: #2a1c0c;
+  text-shadow: none;
+}
+.pl-daynum:focus-visible,
+.pl-cellplus:focus-visible,
+.pl-morebtn:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.pl-morebtn {
+  text-align: left;
+}
+.pl-morebtn:hover {
+  opacity: 1;
+  color: var(--gold);
+}
+.pl-chip {
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 0 3px;
+}
+.pl-chip[data-done] {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.pl-more {
+  font-size: 16px;
+  opacity: 0.75;
+}
+.pl-badge {
+  margin-top: auto;
+  font-size: 17px;
+  color: var(--gold);
+}
+@media (hover: none) {
+  .pl-cellplus {
+    opacity: 1;
+  }
+}
+@media (max-width: 600px) {
+  .pl-cell {
+    min-height: 56px;
+  }
+  .pl-chip,
+  .pl-more {
+    display: none;
+  }
+}
+
+/* goals */
+.pl-goals {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 2px dashed var(--line-hi);
+  padding-top: 14px;
+}
+.pl-goalform {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pl-goal {
+  background: var(--glass-row);
+  border: 2px solid var(--line);
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pl-goal[data-done] {
+  border-color: var(--leaf-dark);
+}
+.pl-goalrow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pl-goal small {
+  font-size: 19px;
+  opacity: 0.9;
+}
+.pl-bar {
+  height: 16px;
+  border: 2px solid var(--line-hi);
+  background: var(--glass-input);
+}
+.pl-bar i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--leaf) 0 8px,
+    var(--leaf-dark) 8px 10px
+  );
+}
+.pl-goal[data-done] .pl-bar i {
+  background: var(--leaf);
+}
+
+/* "+" menu for the optional pages (Timetable, Notes) */
+.pl-auth {
+  position: relative;
+  z-index: 100; /* keeps the menu above the stage and the tables below */
+}
+.pl-more {
+  position: relative;
+}
+.pl-more .nt-btn.st-icon {
+  width: 28px;
+  height: 28px;
+}
+.pl-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 100;
+  width: min(340px, calc(100vw - 24px));
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  background: #0e2016; /* solid, so the stage and tables never show through */
+  border: 2px solid var(--line-hi);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  font-size: 18px;
+  text-shadow: none;
+}
+.pl-menu-title {
+  padding-bottom: 10px;
+  font-family: var(--font-px);
+  font-size: 12px;
+  color: var(--gold);
+}
+.pl-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 2px solid var(--line);
+}
+.pl-menu-item:last-child {
+  padding-bottom: 0;
+}
+.pl-menu-name {
+  font-family: var(--font-px);
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.pl-menu > .st-hint {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 2px solid var(--line);
+}
+@media (max-width: 640px) {
+  .pl-more {
+    position: static;
+  }
+  .pl-menu {
+    left: 0;
+    right: 0;
+    width: auto;
+    top: 100%;
+  }
+}

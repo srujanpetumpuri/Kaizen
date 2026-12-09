@@ -1,34 +1,34 @@
-import { Suspense } from "react";
-import Header from "@/components/Header";
-import FocusTimer from "@/components/timer/FocusTimer";
-import WorkoutCalendar from "@/components/workouts/WorkoutCalendar";
-import { getSession } from "@/lib/session";
+"use client";
 
-async function Home() {
-  const session = await getSession();
-  const user = session ? { name: session.user.name, email: session.user.email } : null;
+import { authClient } from "@/lib/auth-client";
+import { useTimer } from "@/hooks/useTimer";
+import { useTopics } from "@/hooks/useTopics";
+import { NewtStage, type NewtMode } from "@/components/NewtStage";
+import { TimerClock, TimerPanel } from "@/components/TimerPanel";
+import { SessionTrack } from "@/components/SessionProgress";
+
+export default function Page() {
+  const { data } = authClient.useSession();
+  const signedIn = !!data?.user;
+  const topics = useTopics(signedIn);
+  const timer = useTimer(signedIn, null, topics.selectedId);
+
+  // running focus → Newt runs; idle → idle; paused / break → collapsed
+  const mode: NewtMode =
+    timer.status === "running" && timer.kind === "focus"
+      ? "running"
+      : timer.status === "idle"
+        ? "idle"
+        : "collapse";
 
   return (
     <>
-      <Header user={user} />
-      <main>
-        {/* Timer, session stats, and a compact gem calendar share the first screen. */}
-        <section id="focus" className="relative mx-auto flex min-h-[calc(100svh-4rem)] max-w-[1180px] flex-col items-center justify-center px-4 py-6 sm:px-8">
-          <FocusTimer signedIn={!!user} />
-        </section>
-
-        <section id="workouts" className="mx-auto max-w-[1180px] px-4 pb-24 pt-6 sm:px-8">
-          <WorkoutCalendar signedIn={!!user} />
-        </section>
-      </main>
+      <NewtStage
+        mode={mode}
+        overlay={<TimerClock timer={timer} />}
+        topBar={<SessionTrack timer={timer} />}
+      />
+      <TimerPanel timer={timer} topics={signedIn ? topics : undefined} />
     </>
-  );
-}
-
-export default function Page() {
-  return (
-    <Suspense fallback={<p className="grid min-h-svh place-items-center text-sub">Loading…</p>}>
-      <Home />
-    </Suspense>
   );
 }
