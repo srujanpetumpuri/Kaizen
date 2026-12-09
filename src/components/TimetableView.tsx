@@ -226,21 +226,25 @@ type Drag = {
  * Click an empty hour to add an activity (a pop-up with the day and time filled in), click a block to edit it,
  * drag a block to move it (hold Alt/Ctrl to drop a copy instead), or use its copy button.
  */
-export function TimetableView() {
+export function TimetableView({ weekday }: { weekday?: number } = {}) {
   const { blocks, add, update, remove } = useTimetable(true);
+  // all seven days, or just one when `weekday` (0 = Monday) is given
+  const single = weekday !== undefined;
+  const shown = single ? [weekday] : DAYS.map((_, i) => i);
   const [editing, setEditing] = useState<Draft | null>(null);
   const [hover, setHover] = useState<Slot | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const cols = useRef<(HTMLDivElement | null)[]>([]);
 
-  // 7:00-21:00 by default, wider when a block sits outside that
+  // 7:00-21:00 by default, wider when a block on screen sits outside that
+  const visible = blocks.filter((b) => shown.includes(b.weekday));
   const first = Math.min(
     7,
-    ...blocks.map((b) => Math.floor(toMin(b.startTime) / 60)),
+    ...visible.map((b) => Math.floor(toMin(b.startTime) / 60)),
   );
   const last = Math.max(
     21,
-    ...blocks.map((b) => Math.ceil(toMin(b.endTime) / 60)),
+    ...visible.map((b) => Math.ceil(toMin(b.endTime) / 60)),
   );
   const hours = last - first;
 
@@ -417,14 +421,16 @@ export function TimetableView() {
       <div className="tt-bar">
         <p className="tt-hint">
           {blocks.length
-            ? "Click an empty hour to add, a block to edit it. Drag to move (snaps to the hour, Shift for finer), Alt-drag to copy."
+            ? single
+              ? "Click an empty hour to add, a block to edit it. Drag to move (snaps to the hour, Shift for finer), Alt-drag to copy."
+              : "Click an empty hour to add, a block to edit it. Drag to move (snaps to the hour, Shift for finer), Alt-drag to copy."
             : "Click an hour to add an activity. It repeats every week."}
         </p>
         <button
           type="button"
           className="nt-btn pl-small"
           data-primary
-          onClick={() => setEditing(draftAt(0, 9))}
+          onClick={() => setEditing(draftAt(weekday ?? 0, 9))}
         >
           + Add activity
         </button>
@@ -434,12 +440,13 @@ export function TimetableView() {
         <div
           className="tt"
           data-dragging={drag ? "" : undefined}
+          data-single={single || undefined}
           style={{ "--row": `${ROW}px` } as CSSProperties}
         >
           <div className="tt-corner" />
-          {DAYS.map((d) => (
-            <div key={d} className="tt-head">
-              {d}
+          {shown.map((w) => (
+            <div key={DAYS[w]} className="tt-head">
+              {DAYS[w]}
             </div>
           ))}
 
@@ -451,9 +458,9 @@ export function TimetableView() {
             ))}
           </div>
 
-          {DAYS.map((d, w) => (
+          {shown.map((w) => (
             <div
-              key={d}
+              key={DAYS[w]}
               ref={(el) => {
                 cols.current[w] = el;
               }}

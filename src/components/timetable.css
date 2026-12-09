@@ -26,6 +26,11 @@
   display: grid;
   grid-template-columns: 56px repeat(7, minmax(0, 1fr));
 }
+/* one day: a single column, no sideways scrolling */
+.tt[data-single] {
+  min-width: 0;
+  grid-template-columns: 56px minmax(0, 1fr);
+}
 .tt-head {
   padding: 8px 0;
   text-align: center;
