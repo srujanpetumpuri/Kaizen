@@ -236,6 +236,26 @@ export const userPrefs = pgTable("user_prefs", {
 });
 
 
+/* ════════════════ DAILY NOTES ════════════════
+   The "Notes" add-on: one free-text note per user per day.
+   An empty note is never stored; saving an empty text deletes the row. */
+
+export const dailyNotes = pgTable(
+  "daily_notes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    date: date("note_date", { mode: "string" }).notNull(), // "YYYY-MM-DD"
+    content: text("content").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("daily_notes_user_date_idx").on(t.userId, t.date)],
+);
+
+
 /* ════════════════ TIMETABLE ════════════════
    A repeating weekly timetable (the "Timetable" add-on, shown as a view in Tasks).
    Blocks have no date: "Monday 09:00-10:00 Maths" is the same every week.

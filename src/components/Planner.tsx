@@ -21,8 +21,17 @@ import { WeekView } from "./WeekView";
 import { MonthView } from "./MonthView";
 import { GoalsPanel } from "./GoalsPanel";
 import { TimetableView } from "./TimetableView";
+import { NotesView } from "./NotesView";
 
 type View = "day" | "week" | "month";
+// what the day and week views show: the tasks, the repeating timetable, or the day's notes
+type Mode = "tasks" | "timetable" | "notes";
+
+const MODES: { id: Mode; label: string }[] = [
+  { id: "tasks", label: "Day/Week" },
+  { id: "timetable", label: "Timetable" },
+  { id: "notes", label: "Notes" },
+];
 
 type PlannerProps = {
   signedIn: boolean;
@@ -49,13 +58,15 @@ function PlannerBody({
   initialDate,
 }: PlannerProps & { initialDate: string }) {
   const [view, setView] = useState<View>("day");
-  // Tasks <-> Timetable toggle; only meaningful in the day and week views
-  const [showTimetable, setShowTimetable] = useState(false);
+  // Day/Week <-> Timetable <-> Notes toggle; only meaningful in the day and week views
+  const [mode, setMode] = useState<Mode>("tasks");
   const { data: session } = authClient.useSession();
   const { pages, ready, toggle } = usePages(session?.user?.id ?? null);
   const hasTimetable = pages.includes("timetable");
-  // the month view has no timetable; neither does a user who has removed the add-on
-  const ttOn = showTimetable && hasTimetable && view !== "month";
+  const hasNotes = pages.includes("notes");
+  // the month view has neither; nor does a user who has removed the add-on
+  const ttOn = mode === "timetable" && hasTimetable && view !== "month";
+  const notesOn = mode === "notes" && hasNotes && view !== "month";
   const [date, setDate] = useState(initialDate);
   const pathname = usePathname();
 
@@ -112,17 +123,31 @@ function PlannerBody({
   const pickDay = (d: string) => {
     setDate(d);
     setView("day");
-    setShowTimetable(false);
+    setMode("tasks");
   };
 
   // Monday = 0, matching the timetable's weekdays
   const weekday = (fromStr(date).getDay() + 6) % 7;
 
-  const toggleTimetable = () => {
-    // the first press also switches the timetable add-on on
-    if (!ttOn && !hasTimetable) void toggle("timetable");
-    setShowTimetable(!ttOn);
+  const pickMode = (next: Mode) => {
+    // the first press on Timetable or Notes also switches that add-on on
+    if (next === "timetable" && !hasTimetable) void toggle("timetable");
+    if (next === "notes" && !hasNotes) void toggle("notes");
+    setMode(next);
   };
+  const shownMode: Mode = ttOn ? "timetable" : notesOn ? "notes" : "tasks";
+  const modeHint: Record<Mode, string> =
+    view === "day"
+      ? {
+          tasks: "This day's tasks",
+          timetable: "This day's timetable",
+          notes: "This day's note",
+        }
+      : {
+          tasks: "This week's tasks",
+          timetable: "The weekly timetable",
+          notes: "This week's notes",
+        };
 
   const title =
     view === "day"
@@ -134,9 +159,29 @@ function PlannerBody({
   return (
     <div className="pl-panel pl-flush">
       <div className="pl-top">
-        <h1 className="pl-heading">
-          {ttOn ? "Timetable" : "Tasks"}
-        </h1>
+        {view === "month" ? (
+          <h1 className="pl-heading">Tasks</h1>
+        ) : (
+          <div className="pl-mode" role="group" aria-label="What to show">
+            {MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                className="pl-mode-btn"
+                aria-pressed={shownMode === m.id}
+                disabled={
+                  !ready &&
+                  ((m.id === "timetable" && !hasTimetable) ||
+                    (m.id === "notes" && !hasNotes))
+                }
+                title={modeHint[m.id]}
+                onClick={() => pickMode(m.id)}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="pl-nav">
           {/* the week timetable repeats every week, so it has no date to step through */}
           {!(ttOn && view === "week") && (
@@ -160,25 +205,6 @@ function PlannerBody({
               </button>
             </>
           )}
-          {view !== "month" && (
-            <button
-              type="button"
-              className="nt-btn pl-small"
-              data-primary={ttOn || undefined}
-              aria-pressed={ttOn}
-              disabled={!hasTimetable && !ready}
-              onClick={toggleTimetable}
-              title={
-                ttOn
-                  ? "Back to tasks"
-                  : view === "day"
-                    ? "Show this day's timetable"
-                    : "Show the weekly timetable"
-              }
-            >
-              {ttOn ? "Tasks" : hasTimetable ? "Timetable" : "+ Timetable"}
-            </button>
-          )}
           <select
             className="pl-select"
             value={view}
@@ -197,7 +223,17 @@ function PlannerBody({
           <TimetableView key={`day-${weekday}`} weekday={weekday} />
         </div>
       )}
-      {view === "day" && !ttOn && (
+      {view === "day" && notesOn && (
+        <div className="pl-body">
+          <NotesView
+            view="day"
+            date={date}
+            weekStart={weekStart}
+            todayStr={initialDate}
+          />
+        </div>
+      )}
+      {view === "day" && !ttOn && !notesOn && (
         <DayView date={date} tasks={tasks} actions={actions} />
       )}
       {view === "week" && ttOn && (
@@ -205,7 +241,17 @@ function PlannerBody({
           <TimetableView key="week" />
         </div>
       )}
-      {view === "week" && !ttOn && (
+      {view === "week" && notesOn && (
+        <div className="pl-body">
+          <NotesView
+            view="week"
+            date={date}
+            weekStart={weekStart}
+            todayStr={initialDate}
+          />
+        </div>
+      )}
+      {view === "week" && !ttOn && !notesOn && (
         <div className="pl-body">
           <WeekView
             weekStart={weekStart}
