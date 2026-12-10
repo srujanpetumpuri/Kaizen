@@ -3,16 +3,12 @@ import { Pause, Play, RotateCcw, SkipForward } from "lucide-react";
 import type { ReactNode } from "react";
 import type { useTimer } from "@/hooks/useTimer";
 import type { TopicsState } from "@/hooks/useTopics";
+import { mmss } from "@/lib/clock";
 import { playSound } from "@/lib/sound";
 import { CycleCount, SessionTorches } from "./SessionProgress";
 import { TopicPicker } from "./TopicPicker";
 
 type Timer = ReturnType<typeof useTimer>;
-
-const mmss = (ms: number) => {
-  const s = Math.ceil(ms / 1000);
-  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-};
 
 const ICON = {
   size: 22,

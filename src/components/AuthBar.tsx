@@ -6,7 +6,6 @@ import { Settings } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import "./planner.css";
 import { SettingsModal } from "./SettingsModal";
-import { PagesMenu } from "./PagesMenu";
 import { usePages } from "@/hooks/usePages";
 import { PAGES } from "@/lib/pages";
 
@@ -40,7 +39,7 @@ export function AuthBar({
 }) {
   const pathname = usePathname();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const { pages, toggle } = usePages(user ? user.id : null);
+  const { pages } = usePages(user ? user.id : null);
   const links = [
     { href: "/", label: "Timer" },
     { href: "/tasks", label: "Tasks" },
@@ -70,9 +69,6 @@ export function AuthBar({
             </Link>
           ))}
         </nav>
-        {!pending && (
-          <PagesMenu signedIn={!!user} pages={pages} onToggle={toggle} />
-        )}
       </div>
       <div className="pl-auth-user">
         <button

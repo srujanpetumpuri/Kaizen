@@ -221,7 +221,7 @@ export const goals = pgTable(
 
 
 /* ════════════════ USER PREFS ════════════════
-   Optional pages a user switched on with the "+" menu in the header
+   Optional pages a user switched on (Timetable, Notes)
    (see src/lib/pages.ts for the ids). One row per user, made on first save. */
 
 export const userPrefs = pgTable("user_prefs", {

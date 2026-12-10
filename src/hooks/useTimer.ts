@@ -1,5 +1,6 @@
 "use client";
 import { playSound } from "@/lib/sound";
+import { tick } from "@/lib/ticker";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { dayEndISO, dayStartISO, today } from "@/lib/dates";
@@ -114,16 +115,17 @@ export function useTimer(
 
   useEffect(() => {
     if (status !== "running") return;
-    const t = setInterval(() => {
+    // worker-driven, so the countdown (and the tab title) keeps moving in a background tab
+    const stop = tick(() => {
       const left = deadline.current - Date.now();
       if (left <= 0) {
-        clearInterval(t);
+        stop();
         finish();
       } else {
         setRemaining(left);
       }
     }, 200);
-    return () => clearInterval(t);
+    return stop;
   }, [status, finish]);
 
   const pause = useCallback(() => {

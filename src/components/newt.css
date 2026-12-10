@@ -487,3 +487,43 @@ body {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* focus mode: a running timer spotlights itself; the rest of the page dims */
+.nt-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 150; /* above the header (100), below the timer while it is lit */
+  background: rgba(2, 6, 4, 0.85);
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  transition: opacity 0.35s ease;
+}
+.nt-dim[data-on] {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* the wrapper only carries the click handler; it takes no space of its own */
+.nt-timer {
+  display: contents;
+}
+.nt-timer > .nt-stage,
+.nt-timer > .nt-panel {
+  z-index: 0;
+  /* drop back under the veil only after it has faded, so nothing flashes dark */
+  transition: z-index 0s linear 0.35s;
+}
+.nt-timer[data-focus] > .nt-stage,
+.nt-timer[data-focus] > .nt-panel {
+  z-index: 200;
+  transition-delay: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nt-dim {
+    transition: none;
+  }
+  .nt-timer > .nt-stage,
+  .nt-timer > .nt-panel {
+    transition: none;
+  }
+}

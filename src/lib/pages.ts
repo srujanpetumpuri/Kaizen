@@ -1,4 +1,4 @@
-/** Optional add-ons a signed-in user can switch on from the "+" menu. Shared by the browser and the API. */
+/** Optional add-ons a signed-in user can switch on (from the Tasks view's toggle, or the page itself). Shared by the browser and the API. */
 type AddOn = {
   id: string;
   label: string;
@@ -20,9 +20,6 @@ export const PAGES = [
     href: "/notes",
   },
 ] as const satisfies readonly AddOn[];
-
-/** What the "+" menu lists: add-ons with their own page. The timetable is added from the Tasks view's toggle instead (Notes can be too). */
-export const MENU_PAGES = PAGES.filter((p) => "href" in p);
 
 export type PageId = (typeof PAGES)[number]["id"];
 
