@@ -93,6 +93,8 @@ export const tasks = pgTable(
     dueTime: text("due_time"), // optional time of day, "HH:MM" (24h)
     completed: boolean("completed").notNull().default(false),
     completedAt: timestamp("completed_at"),
+    // the task was not done in the end; never true together with completed
+    failed: boolean("failed").notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0), // order within a day
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),

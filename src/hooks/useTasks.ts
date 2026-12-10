@@ -9,9 +9,12 @@ export type Task = {
   dueDate: string | null;
   dueTime: string | null; // "HH:MM"
   completed: boolean;
+  failed: boolean; // not done in the end; excludes completed
   sortOrder: number;
 };
-type Patch = Partial<Pick<Task, "title" | "dueDate" | "dueTime" | "completed">>;
+type Patch = Partial<
+  Pick<Task, "title" | "dueDate" | "dueTime" | "completed" | "failed">
+>;
 
 const cmp = (a: Task, b: Task) =>
   (a.dueDate ?? "").localeCompare(b.dueDate ?? "") ||
@@ -58,7 +61,11 @@ export function useTasks(enabled: boolean, from: string, to: string) {
 
   const update = useCallback(
     async (id: string, p: Patch) => {
-      setRaw((ts) => ts.map((t) => (t.id === id ? { ...t, ...p } : t)));
+      // same rule as the server: switching one of done / failed on switches the other off
+      const q: Patch = { ...p };
+      if (p.completed === true && p.failed === undefined) q.failed = false;
+      if (p.failed === true && p.completed === undefined) q.completed = false;
+      setRaw((ts) => ts.map((t) => (t.id === id ? { ...t, ...q } : t)));
       const r = await api<{ task: Task }>(`/api/tasks/${id}`, {
         method: "PATCH",
         json: p,

@@ -6,8 +6,6 @@ import { Settings } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import "./planner.css";
 import { SettingsModal } from "./SettingsModal";
-import { usePages } from "@/hooks/usePages";
-import { PAGES } from "@/lib/pages";
 
 // public/logo.<ext>: tries each extension until one loads
 const LOGO_EXTS = ["png", "svg", "webp", "jpg"];
@@ -39,17 +37,10 @@ export function AuthBar({
 }) {
   const pathname = usePathname();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const { pages } = usePages(user ? user.id : null);
   const links = [
     { href: "/", label: "Timer" },
     { href: "/tasks", label: "Tasks" },
     { href: "/stats", label: "Stats" },
-    // add-ons that are their own page get a nav link
-    ...PAGES.flatMap((p) =>
-      "href" in p && pages.includes(p.id)
-        ? [{ href: p.href, label: p.label }]
-        : [],
-    ),
   ];
   return (
     <div className="pl-auth">

@@ -3,7 +3,7 @@ import "./notes.css";
 import { useState } from "react";
 import { NoteDialog } from "./NoteDialog";
 import { useNotes } from "@/hooks/useNotes";
-import { addDays, dayLabel, today } from "@/lib/dates";
+import { addDays, dayLabel } from "@/lib/dates";
 
 /** One day's note as a card: the text, or an invitation to write it. Click to open the pop-up. */
 function NoteCard({
@@ -91,60 +91,6 @@ export function NotesView({
           date={open}
           initial={byDate[open] ?? ""}
           isToday={open === todayStr}
-          onSave={(content) => save(open, content)}
-          onClose={() => setOpen(null)}
-        />
-      )}
-    </div>
-  );
-}
-
-/** The /notes page: every note, newest first. */
-export function NotesArchive() {
-  const { notes, byDate, save } = useNotes(true);
-  const [open, setOpen] = useState<string | null>(null);
-  // only read inside event handlers, so server and browser render the same
-  const todayNow = () => today();
-
-  return (
-    <div className="pl-panel">
-      <div className="pl-top">
-        <h2 className="pl-heading">Notes</h2>
-        <button
-          type="button"
-          className="nt-btn pl-small"
-          data-primary
-          onClick={() => setOpen(todayNow())}
-        >
-          + Today&apos;s note
-        </button>
-      </div>
-
-      {notes.length === 0 ? (
-        <p className="pl-empty">
-          No notes yet. Write one for today, or open Notes from the Tasks view
-          to write one for any day.
-        </p>
-      ) : (
-        <div className="nb-list">
-          {notes.map((n) => (
-            <NoteCard
-              key={n.date}
-              date={n.date}
-              text={n.content}
-              isToday={false}
-              onOpen={() => setOpen(n.date)}
-            />
-          ))}
-        </div>
-      )}
-
-      {open && (
-        <NoteDialog
-          key={open}
-          date={open}
-          initial={byDate[open] ?? ""}
-          isToday={open === todayNow()}
           onSave={(content) => save(open, content)}
           onClose={() => setOpen(null)}
         />

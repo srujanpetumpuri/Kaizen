@@ -1,10 +1,8 @@
-/** Optional add-ons a signed-in user can switch on (from the Tasks view's toggle, or the page itself). Shared by the browser and the API. */
+/** Optional add-ons a signed-in user can switch on from the Tasks view's toggle. Shared by the browser and the API. */
 type AddOn = {
   id: string;
   label: string;
   blurb: string;
-  /** a nav link and page; add-ons without one live inside another page */
-  href?: string;
 };
 
 export const PAGES = [
@@ -17,7 +15,6 @@ export const PAGES = [
     id: "notes",
     label: "Notes",
     blurb: "Write down what you did and what you noticed each day.",
-    href: "/notes",
   },
 ] as const satisfies readonly AddOn[];
 

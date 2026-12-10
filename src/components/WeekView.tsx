@@ -58,9 +58,7 @@ export function WeekView({
                 <TaskRow
                   key={t.id}
                   task={t}
-                  onToggle={() =>
-                    actions.update(t.id, { completed: !t.completed })
-                  }
+                  onSet={(p) => actions.update(t.id, p)}
                   onMove={(nd) => actions.update(t.id, { dueDate: nd })}
                   onDelete={() => actions.remove(t.id)}
                 />

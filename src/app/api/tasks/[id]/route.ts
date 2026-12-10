@@ -7,7 +7,8 @@ import {
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// PATCH any of: { title, notes, dueDate (move to another day / null), completed, sortOrder }
+// PATCH any of: { title, notes, dueDate (move to another day / null), completed, failed, sortOrder }
+// completed and failed never both stay true: setting one clears the other.
 export async function PATCH(req: Request, { params }: Ctx) {
   const user = await requireUser();
   if (!user) return unauthorized();
@@ -43,6 +44,16 @@ export async function PATCH(req: Request, { params }: Ctx) {
     if (typeof body.completed !== "boolean") return badRequest("completed must be a boolean");
     patch.completed = body.completed;
     patch.completedAt = body.completed ? new Date() : null;
+  }
+  if ("failed" in body) {
+    if (typeof body.failed !== "boolean") return badRequest("failed must be a boolean");
+    patch.failed = body.failed;
+  }
+  // done and failed exclude each other; whichever one is being switched on wins
+  if (patch.completed === true && body.failed !== true) patch.failed = false;
+  if (patch.failed === true) {
+    patch.completed = false;
+    patch.completedAt = null;
   }
   if ("sortOrder" in body) {
     if (!Number.isInteger(body.sortOrder)) return badRequest("sortOrder must be an integer");

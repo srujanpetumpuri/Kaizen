@@ -206,9 +206,25 @@
 .pl-task[data-done] {
   border-color: var(--leaf-dark);
 }
-.pl-task[data-done] .pl-title {
+.pl-task[data-failed] {
+  border-color: var(--fail-dark);
+}
+/* a finished task is crossed out in green, a failed one in red */
+.pl-task[data-done] .pl-title,
+.pl-row[data-done] .pl-title,
+.pl-chip[data-done] {
   text-decoration: line-through;
-  opacity: 0.55;
+  text-decoration-color: var(--leaf);
+  text-decoration-thickness: 2px;
+  opacity: 0.6;
+}
+.pl-task[data-failed] .pl-title,
+.pl-row[data-failed] .pl-title,
+.pl-chip[data-failed] {
+  text-decoration: line-through;
+  text-decoration-color: var(--fail);
+  text-decoration-thickness: 2px;
+  opacity: 0.75;
 }
 .pl-title {
   flex: 1;
@@ -227,18 +243,39 @@
   height: 24px;
   padding: 0;
   background: var(--glass-input);
-  border: 2px solid var(--line-hi);
+  border: 2px solid var(--leaf); /* green outline = done */
   cursor: pointer;
+}
+.pl-check[data-kind="fail"] {
+  border-color: var(--fail); /* red outline = failed */
+}
+.pl-check:hover:not([data-on]) {
+  background: rgba(255, 255, 255, 0.14);
+}
+.pl-check:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
 }
 .pl-check[data-on] {
   background: var(--leaf);
   border-color: var(--leaf);
+}
+.pl-check[data-kind="fail"][data-on] {
+  background: var(--fail);
+  border-color: var(--fail);
 }
 .pl-check[data-on]::after {
   content: "";
   position: absolute;
   inset: 3px;
   background: rgba(10, 24, 16, 0.85);
+}
+/* the pair of boxes */
+.pl-checks {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
 }
 .pl-actions {
   display: flex;
@@ -337,10 +374,6 @@
 .pl-table .pl-title {
   font-size: 22px;
   overflow-wrap: anywhere;
-}
-.pl-row[data-done] .pl-title {
-  text-decoration: line-through;
-  opacity: 0.55;
 }
 .pl-table .pl-check {
   display: inline-block;
@@ -562,10 +595,6 @@
   text-overflow: ellipsis;
   background: rgba(0, 0, 0, 0.3);
   padding: 0 3px;
-}
-.pl-chip[data-done] {
-  text-decoration: line-through;
-  opacity: 0.55;
 }
 .pl-more {
   font-size: 16px;

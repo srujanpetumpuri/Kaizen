@@ -13,6 +13,8 @@
   --gold: #f2c94c; /* firefly: primary buttons, accents */
   --leaf: #7ec850; /* done / progress */
   --leaf-dark: #4f8f33;
+  --fail: #e5484d; /* failed task */
+  --fail-dark: #9a3135;
   --font-ui: "VT323", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-px:
     "Press Start 2P", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
