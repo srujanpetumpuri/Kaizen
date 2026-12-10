@@ -51,8 +51,29 @@ function IconButton({
   );
 }
 
-/** The big countdown. Rendered inside the animation stage (NewtStage overlay). */
-export function TimerClock({ timer }: { timer: Timer }) {
+/**
+ * The big countdown. Rendered inside the animation stage (NewtStage overlay).
+ * While `count` is a number (3, 2, 1) the get-ready countdown is shown instead of the time.
+ */
+export function TimerClock({
+  timer,
+  count = null,
+}: {
+  timer: Timer;
+  count?: number | null;
+}) {
+  if (count !== null)
+    return (
+      <div
+        key={count}
+        className="nt-clock nt-count"
+        data-kind="focus"
+        role="timer"
+        aria-label={`Starting in ${count}`}
+      >
+        {count}
+      </div>
+    );
   return (
     <div
       className="nt-clock"
@@ -65,20 +86,25 @@ export function TimerClock({ timer }: { timer: Timer }) {
   );
 }
 
-/** Slim strip under the stage: status, controls, sessions today. */
+/** Slim strip under the stage: controls and topic on the left, mode buttons and sessions today on the right. */
 export function TimerPanel({
   timer,
   topics,
+  countdown = null,
 }: {
   timer: Timer;
   /** only passed when signed in; the picker is hidden without it */
   topics?: TopicsState;
+  /** 3, 2, 1 while the timer is about to start; null otherwise */
+  countdown?: number | null;
 }) {
   const { kind, status, pauses, mode, select, start, pause, resume, reset } =
     timer;
+  const counting = countdown !== null;
 
-  const label =
-    kind === "break"
+  const label = counting
+    ? "Get ready…"
+    : kind === "break"
       ? status === "paused"
         ? "Break paused"
         : "Break time, rest up"
@@ -91,6 +117,61 @@ export function TimerPanel({
   return (
     <div className="nt-panel">
       <div className="nt-side nt-side-left">
+        {label && (
+          <span className="nt-state" aria-live="polite">
+            {label}
+          </span>
+        )}
+
+        <div className="nt-controls">
+          {topics && (
+            <TopicPicker
+              state={topics}
+              locked={status !== "idle" || kind === "break" || counting}
+            />
+          )}
+          {status === "running" ? (
+            <IconButton label="Pause" primary onClick={pause}>
+              <Pause {...ICON} />
+            </IconButton>
+          ) : (
+            <IconButton
+              label={status === "paused" ? "Resume" : "Start"}
+              primary
+              disabled={counting}
+              onClick={() => {
+                playSound("start");
+                if (status === "paused") resume();
+                else start();
+              }}
+            >
+              <Play {...ICON} />
+            </IconButton>
+          )}
+          <IconButton
+            label={
+              counting
+                ? "Cancel"
+                : kind === "break"
+                  ? "Skip break"
+                  : "Reset"
+            }
+            onClick={() => {
+              playSound("reset");
+              reset();
+            }}
+            disabled={status === "idle" && !counting}
+          >
+            {kind === "break" && !counting ? (
+              <SkipForward {...ICON} />
+            ) : (
+              <RotateCcw {...ICON} />
+            )}
+          </IconButton>
+        </div>
+      </div>
+
+      <div className="nt-side nt-side-right">
         <div className="nt-cycle-row">
           <CycleCount timer={timer} />
           <SessionTorches timer={timer} />
@@ -106,61 +187,13 @@ export function TimerPanel({
                 className="nt-btn nt-mode"
                 data-active={active || undefined}
                 aria-pressed={active}
-                disabled={status !== "idle" && !active}
+                disabled={(status !== "idle" && !active) || counting}
                 onClick={() => select(m.key)}
               >
                 {m.label}
               </button>
             );
           })}
-        </div>
-      </div>
-
-      <div className="nt-side nt-side-right">
-        {label && (
-          <span className="nt-state" aria-live="polite">
-            {label}
-          </span>
-        )}
-
-        <div className="nt-controls">
-          {topics && (
-            <TopicPicker
-              state={topics}
-              locked={status !== "idle" || kind === "break"}
-            />
-          )}
-          {status === "running" ? (
-            <IconButton label="Pause" primary onClick={pause}>
-              <Pause {...ICON} />
-            </IconButton>
-          ) : (
-            <IconButton
-              label={status === "paused" ? "Resume" : "Start"}
-              primary
-              onClick={() => {
-                playSound("start");
-                if (status === "paused") resume();
-                else start();
-              }}
-            >
-              <Play {...ICON} />
-            </IconButton>
-          )}
-          <IconButton
-            label={kind === "break" ? "Skip break" : "Reset"}
-            onClick={() => {
-              playSound("reset");
-              reset();
-            }}
-            disabled={status === "idle"}
-          >
-            {kind === "break" ? (
-              <SkipForward {...ICON} />
-            ) : (
-              <RotateCcw {...ICON} />
-            )}
-          </IconButton>
         </div>
       </div>
     </div>

@@ -144,11 +144,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* slim control strip under the stage: two boxes split by a vertical line, left one wider */
+/* slim control strip under the stage: two boxes split by a vertical line.
+   Left: topic + pause / reset. Right (wider): cycle count, torches, mode buttons. */
 .nt-panel {
   padding: 12px 0;
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   align-items: stretch;
 }
 .nt-side {
@@ -159,9 +160,6 @@ body {
   justify-content: center;
   gap: 12px;
 }
-.nt-side-left {
-  gap: 18px;
-}
 .nt-cycle-row {
   display: flex;
   align-items: center;
@@ -169,6 +167,7 @@ body {
   gap: 16px;
 }
 .nt-side-right {
+  gap: 18px;
   border-left: 2px solid var(--line-hi);
 }
 @media (max-width: 560px) {
@@ -495,7 +494,7 @@ body {
   position: fixed;
   inset: 0;
   z-index: 150; /* above the header (100), below the timer while it is lit */
-  background: rgba(2, 6, 4, 0.85);
+  background: rgba(2, 6, 4, 0.5);
   opacity: 0;
   pointer-events: none;
   cursor: pointer;
@@ -508,6 +507,10 @@ body {
 /* the wrapper only carries the click handler; it takes no space of its own */
 .nt-timer {
   display: contents;
+}
+/* an idle timer starts when the animation is clicked */
+.nt-timer[data-idle] > .nt-stage {
+  cursor: pointer;
 }
 .nt-timer > .nt-stage,
 .nt-timer > .nt-panel {
@@ -527,5 +530,30 @@ body {
   .nt-timer > .nt-stage,
   .nt-timer > .nt-panel {
     transition: none;
+  }
+}
+
+/* get-ready countdown (3, 2, 1) in place of the clock */
+.nt-count {
+  font-size: 96px;
+  animation: nt-count-pop 1s ease-out both;
+}
+@keyframes nt-count-pop {
+  0% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+  22% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.88);
+    opacity: 0.8;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nt-count {
+    animation: none;
   }
 }

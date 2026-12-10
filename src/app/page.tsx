@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { useTimer } from "@/hooks/useTimer";
 import { useTabTitle } from "@/hooks/useTabTitle";
@@ -8,6 +8,10 @@ import { useTopics } from "@/hooks/useTopics";
 import { NewtStage, type NewtMode } from "@/components/NewtStage";
 import { TimerClock, TimerPanel } from "@/components/TimerPanel";
 import { SessionTrack } from "@/components/SessionProgress";
+import { playSound } from "@/lib/sound";
+
+/** Seconds counted down (3, 2, 1) before a timer that was idle really starts. */
+const COUNTDOWN_FROM = 3;
 
 export default function Page() {
   const { data } = authClient.useSession();
@@ -16,20 +20,50 @@ export default function Page() {
   const raw = useTimer(signedIn, null, topics.selectedId);
   useTabTitle(raw);
 
+  // 3, 2, 1 before Start: null = not counting. The timer itself starts when it ends.
+  const [countdown, setCountdown] = useState<number | null>(null);
+  // always the newest start(), so the countdown never starts with stale settings
+  const startNow = useRef(raw.start);
+  useEffect(() => {
+    startNow.current = raw.start;
+  });
+
+  useEffect(() => {
+    if (countdown === null) return;
+    const t = setTimeout(() => {
+      if (countdown > 1) {
+        setCountdown(countdown - 1);
+      } else {
+        setCountdown(null);
+        startNow.current();
+      }
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [countdown]);
+
   // Focus mode: starting or resuming the timer dims the rest of the page.
   // Clicking the dimmed area (or pressing Esc) leaves it; clicking the timer
-  // again, while it runs, brings it back. Only a running timer is ever in focus.
+  // again, while it runs, brings it back. Only a running timer (or the
+  // countdown before it) is ever in focus.
   const [wantFocus, setWantFocus] = useState(false);
-  const focused = wantFocus && raw.status === "running";
+  const focused = wantFocus && (raw.status === "running" || countdown !== null);
   const timer = {
     ...raw,
     start: () => {
-      raw.start();
+      if (countdown !== null || raw.status !== "idle") return;
+      setCountdown(COUNTDOWN_FROM);
       setWantFocus(true);
     },
     resume: () => {
       raw.resume();
       setWantFocus(true);
+    },
+    // while counting down, Reset means "cancel"
+    reset: () => {
+      if (countdown !== null) {
+        setCountdown(null);
+        setWantFocus(false);
+      } else raw.reset();
     },
   };
 
@@ -50,6 +84,8 @@ export default function Page() {
         ? "idle"
         : "collapse";
 
+  const canStart = raw.status === "idle" && countdown === null;
+
   return (
     <>
       <div
@@ -61,14 +97,26 @@ export default function Page() {
       <div
         className="nt-timer"
         data-focus={focused || undefined}
-        onClick={() => timer.status === "running" && setWantFocus(true)}
+        data-idle={canStart || undefined}
+        onClick={(e) => {
+          // clicking the animation starts an idle timer
+          const inStage = (e.target as HTMLElement).closest(".nt-stage");
+          if (inStage && canStart) {
+            playSound("start");
+            timer.start();
+          } else if (raw.status === "running") setWantFocus(true);
+        }}
       >
         <NewtStage
           mode={mode}
-          overlay={<TimerClock timer={timer} />}
+          overlay={<TimerClock timer={timer} count={countdown} />}
           topBar={<SessionTrack timer={timer} />}
         />
-        <TimerPanel timer={timer} topics={signedIn ? topics : undefined} />
+        <TimerPanel
+          timer={timer}
+          topics={signedIn ? topics : undefined}
+          countdown={countdown}
+        />
       </div>
     </>
   );
