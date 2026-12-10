@@ -1,0 +1,263 @@
+/* Daily notes: day / week cards and the writing pop-up (palette lives in newt.css) */
+.nb-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+.nb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.nb-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(180px, 1fr));
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+/* a day's note as a card */
+.nb-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  text-shadow: inherit;
+  background: var(--glass-row);
+  border: 2px solid var(--line);
+  cursor: pointer;
+  transition:
+    border-color 0.12s,
+    background 0.12s;
+}
+.nb-card:hover {
+  border-color: var(--gold);
+  background: rgba(255, 255, 255, 0.11);
+}
+.nb-card:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.nb-card[data-today] {
+  border-color: var(--gold);
+}
+.nb-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.nb-day {
+  font-size: 24px;
+}
+.nb-day b {
+  color: var(--gold);
+  font-weight: 400;
+}
+.nb-cta {
+  flex: none;
+  font-family: var(--font-px);
+  font-size: 10px;
+  color: var(--gold);
+}
+.nb-text {
+  font-size: 22px;
+  line-height: 1.25;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.nb-blank {
+  opacity: 0.55;
+}
+.nb-card:not([data-compact]) .nb-text {
+  min-height: 150px;
+}
+.nb-card[data-compact] {
+  min-height: 170px;
+  padding: 8px;
+}
+.nb-card[data-compact] .nb-day {
+  font-size: 22px;
+}
+.nb-card[data-compact] .nb-text {
+  font-size: 19px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 7;
+  line-clamp: 7;
+  overflow: hidden;
+}
+
+/* the writing pop-up */
+.nb-dialog {
+  width: min(580px, calc(100vw - 24px));
+  max-height: calc(100svh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 20px;
+  background: #0e2016;
+  border: 2px solid var(--line-hi);
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(242, 201, 76, 0.12);
+}
+.nb-dialog[open] {
+  animation: nb-pop 0.16s ease-out;
+}
+.nb-dialog::backdrop {
+  background: rgba(4, 12, 8, 0.65);
+  backdrop-filter: blur(5px);
+}
+@keyframes nb-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nb-dialog[open] {
+    animation: none;
+  }
+}
+.nb-form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100svh - 28px);
+  overflow-y: auto;
+}
+.nb-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 14px;
+  background: linear-gradient(180deg, rgba(242, 201, 76, 0.16), transparent);
+  border-bottom: 2px solid var(--line);
+}
+.nb-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-family: var(--font-px);
+  font-size: 10px;
+  color: var(--gold);
+}
+.nb-badge {
+  padding: 3px 6px;
+  color: #2a1c0c;
+  background: var(--gold);
+}
+.nb-title {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1;
+}
+.nb-sub {
+  margin-top: 4px;
+  opacity: 0.75;
+}
+.nb-paper {
+  padding: 14px 18px 0;
+}
+.nb-textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  height: min(340px, 45svh);
+  min-height: 200px;
+  resize: none;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 22px;
+  line-height: 32px;
+  color: var(--text);
+  caret-color: var(--gold);
+  color-scheme: dark;
+  background-color: var(--glass-input);
+  /* ruled lines that scroll with the text */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    rgba(255, 255, 255, 0.1) 31px,
+    rgba(255, 255, 255, 0.1) 32px
+  );
+  background-attachment: local;
+  border: 2px solid var(--line-hi);
+  border-radius: 0;
+}
+.nb-textarea::placeholder {
+  color: rgba(244, 239, 216, 0.5);
+}
+.nb-textarea:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.nb-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 6px;
+  font-size: 18px;
+  opacity: 0.7;
+}
+.nb-count[data-near] {
+  color: #ff9c8a;
+}
+.nb-error {
+  margin: 8px 18px 0;
+  color: #ff9c8a;
+}
+.nb-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 18px 16px;
+}
+.nb-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+}
+.nb-delete[data-armed] {
+  color: #2a1c0c;
+  background: #ff9c8a;
+  border-color: #ffc1b6;
+}
+.nb-foot > :first-child:not(.nb-delete) {
+  margin-left: auto;
+}
+.nb-delete + .nb-cancel {
+  margin-left: 0;
+}
+
+@media (max-width: 600px) {
+  .nb-title {
+    font-size: 28px;
+  }
+  .nb-textarea {
+    font-size: 20px;
+  }
+  .nb-keys {
+    display: none;
+  }
+}

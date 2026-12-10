@@ -91,6 +91,45 @@
   align-items: center;
   gap: 8px;
 }
+/* Day/Week | Timetable | Notes: one toggle with three steps */
+.pl-mode {
+  display: inline-flex;
+  gap: 3px;
+  margin: 0 auto 0 0; /* pushes the date controls to the right corner */
+  padding: 3px;
+  background: var(--glass-input);
+  border: 2px solid var(--line-hi);
+}
+.pl-mode-btn {
+  padding: 9px 12px;
+  font-family: var(--font-px);
+  font-size: 11px;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.pl-mode-btn:hover:not(:disabled) {
+  background: var(--glass-btn);
+}
+.pl-mode-btn[aria-pressed="true"] {
+  color: #2a1c0c;
+  background: var(--gold);
+}
+.pl-mode-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.pl-mode-btn:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .pl-mode-btn {
+    padding: 8px;
+    font-size: 9px;
+  }
+}
 .pl-range {
   min-width: 13ch; /* fixed width so the arrows don't jump between dates */
   text-align: center;
@@ -167,9 +206,25 @@
 .pl-task[data-done] {
   border-color: var(--leaf-dark);
 }
-.pl-task[data-done] .pl-title {
+.pl-task[data-failed] {
+  border-color: var(--fail-dark);
+}
+/* a finished task is crossed out in green, a failed one in red */
+.pl-task[data-done] .pl-title,
+.pl-row[data-done] .pl-title,
+.pl-chip[data-done] {
   text-decoration: line-through;
-  opacity: 0.55;
+  text-decoration-color: var(--leaf);
+  text-decoration-thickness: 2px;
+  opacity: 0.6;
+}
+.pl-task[data-failed] .pl-title,
+.pl-row[data-failed] .pl-title,
+.pl-chip[data-failed] {
+  text-decoration: line-through;
+  text-decoration-color: var(--fail);
+  text-decoration-thickness: 2px;
+  opacity: 0.75;
 }
 .pl-title {
   flex: 1;
@@ -188,18 +243,39 @@
   height: 24px;
   padding: 0;
   background: var(--glass-input);
-  border: 2px solid var(--line-hi);
+  border: 2px solid var(--leaf); /* green outline = done */
   cursor: pointer;
+}
+.pl-check[data-kind="fail"] {
+  border-color: var(--fail); /* red outline = failed */
+}
+.pl-check:hover:not([data-on]) {
+  background: rgba(255, 255, 255, 0.14);
+}
+.pl-check:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
 }
 .pl-check[data-on] {
   background: var(--leaf);
   border-color: var(--leaf);
+}
+.pl-check[data-kind="fail"][data-on] {
+  background: var(--fail);
+  border-color: var(--fail);
 }
 .pl-check[data-on]::after {
   content: "";
   position: absolute;
   inset: 3px;
   background: rgba(10, 24, 16, 0.85);
+}
+/* the pair of boxes */
+.pl-checks {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
 }
 .pl-actions {
   display: flex;
@@ -298,10 +374,6 @@
 .pl-table .pl-title {
   font-size: 22px;
   overflow-wrap: anywhere;
-}
-.pl-row[data-done] .pl-title {
-  text-decoration: line-through;
-  opacity: 0.55;
 }
 .pl-table .pl-check {
   display: inline-block;
@@ -524,10 +596,6 @@
   background: rgba(0, 0, 0, 0.3);
   padding: 0 3px;
 }
-.pl-chip[data-done] {
-  text-decoration: line-through;
-  opacity: 0.55;
-}
 .pl-more {
   font-size: 16px;
   opacity: 0.75;
@@ -603,68 +671,16 @@
   background: var(--leaf);
 }
 
-/* "+" menu for the optional pages (Timetable, Notes) */
+/* the header sits above the stage and the tables below it */
 .pl-auth {
   position: relative;
-  z-index: 100; /* keeps the menu above the stage and the tables below */
+  z-index: 100;
 }
 .pl-more {
   position: relative;
 }
-.pl-more .nt-btn.st-icon {
-  width: 28px;
-  height: 28px;
-}
-.pl-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  z-index: 100;
-  width: min(340px, calc(100vw - 24px));
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  background: #0e2016; /* solid, so the stage and tables never show through */
-  border: 2px solid var(--line-hi);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-  font-size: 18px;
-  text-shadow: none;
-}
-.pl-menu-title {
-  padding-bottom: 10px;
-  font-family: var(--font-px);
-  font-size: 12px;
-  color: var(--gold);
-}
-.pl-menu-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 0;
-  border-top: 2px solid var(--line);
-}
-.pl-menu-item:last-child {
-  padding-bottom: 0;
-}
-.pl-menu-name {
-  font-family: var(--font-px);
-  font-size: 12px;
-  margin-bottom: 4px;
-}
-.pl-menu > .st-hint {
-  margin: 0;
-  padding-top: 12px;
-  border-top: 2px solid var(--line);
-}
 @media (max-width: 640px) {
   .pl-more {
     position: static;
-  }
-  .pl-menu {
-    left: 0;
-    right: 0;
-    width: auto;
-    top: 100%;
   }
 }

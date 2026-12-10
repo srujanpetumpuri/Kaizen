@@ -74,6 +74,7 @@ export function MonthView({
                 key={t.id}
                 className="pl-chip"
                 data-done={t.completed || undefined}
+                data-failed={t.failed || undefined}
               >
                 {t.title}
               </span>

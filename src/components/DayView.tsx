@@ -1,10 +1,15 @@
 "use client";
 import type { Task, TaskActions } from "@/hooks/useTasks";
 import { TaskSlots } from "./TaskSlots";
+import { TaskStatus } from "./TaskStatus";
 
 function DayRow({ task, actions }: { task: Task; actions: TaskActions }) {
   return (
-    <tr className="pl-row" data-done={task.completed || undefined}>
+    <tr
+      className="pl-row"
+      data-done={task.completed || undefined}
+      data-failed={task.failed || undefined}
+    >
       <td>
         <span className="pl-title">{task.title}</span>
       </td>
@@ -20,16 +25,7 @@ function DayRow({ task, actions }: { task: Task; actions: TaskActions }) {
         />
       </td>
       <td className="pl-td-done">
-        <button
-          type="button"
-          className="pl-check"
-          data-on={task.completed || undefined}
-          onClick={() =>
-            actions.update(task.id, { completed: !task.completed })
-          }
-          aria-pressed={task.completed}
-          aria-label={task.completed ? "Mark as not done" : "Mark as done"}
-        />
+        <TaskStatus task={task} onSet={(p) => actions.update(task.id, p)} />
       </td>
     </tr>
   );

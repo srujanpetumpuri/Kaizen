@@ -1,29 +1,27 @@
 "use client";
 import type { Task } from "@/hooks/useTasks";
 import { addDays, fmtTime } from "@/lib/dates";
+import { TaskStatus } from "./TaskStatus";
 
 export function TaskRow({
   task,
-  onToggle,
+  onSet,
   onMove,
   onDelete,
 }: {
   task: Task;
-  onToggle: () => void;
+  onSet: (patch: { completed: boolean } | { failed: boolean }) => void;
   onMove: (date: string) => void; // move the task to another day
   onDelete: () => void;
 }) {
   const d = task.dueDate ?? "";
   return (
-    <li className="pl-task" data-done={task.completed || undefined}>
-      <button
-        type="button"
-        className="pl-check"
-        data-on={task.completed || undefined}
-        onClick={onToggle}
-        aria-pressed={task.completed}
-        aria-label={task.completed ? "Mark as not done" : "Mark as done"}
-      />
+    <li
+      className="pl-task"
+      data-done={task.completed || undefined}
+      data-failed={task.failed || undefined}
+    >
+      <TaskStatus task={task} onSet={onSet} />
       <span className="pl-title">
         {task.dueTime && <b className="pl-time">{fmtTime(task.dueTime)}</b>}
         {task.title}

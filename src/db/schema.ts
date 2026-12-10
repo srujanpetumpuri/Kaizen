@@ -93,6 +93,8 @@ export const tasks = pgTable(
     dueTime: text("due_time"), // optional time of day, "HH:MM" (24h)
     completed: boolean("completed").notNull().default(false),
     completedAt: timestamp("completed_at"),
+    // the task was not done in the end; never true together with completed
+    failed: boolean("failed").notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0), // order within a day
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -221,7 +223,7 @@ export const goals = pgTable(
 
 
 /* ════════════════ USER PREFS ════════════════
-   Optional pages a user switched on with the "+" menu in the header
+   Optional pages a user switched on (Timetable, Notes)
    (see src/lib/pages.ts for the ids). One row per user, made on first save. */
 
 export const userPrefs = pgTable("user_prefs", {
@@ -234,6 +236,26 @@ export const userPrefs = pgTable("user_prefs", {
     .default(sql`'{}'::text[]`),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
+
+
+/* ════════════════ DAILY NOTES ════════════════
+   The "Notes" add-on: one free-text note per user per day.
+   An empty note is never stored; saving an empty text deletes the row. */
+
+export const dailyNotes = pgTable(
+  "daily_notes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    date: date("note_date", { mode: "string" }).notNull(), // "YYYY-MM-DD"
+    content: text("content").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("daily_notes_user_date_idx").on(t.userId, t.date)],
+);
 
 
 /* ════════════════ TIMETABLE ════════════════
