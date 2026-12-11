@@ -28,7 +28,7 @@ type View = "day" | "week" | "month";
 type Mode = "tasks" | "timetable" | "notes";
 
 const MODES: { id: Mode; label: string }[] = [
-  { id: "tasks", label: "Day/Week" },
+  { id: "tasks", label: "Tasks" },
   { id: "timetable", label: "Timetable" },
   { id: "notes", label: "Notes" },
 ];
@@ -58,7 +58,7 @@ function PlannerBody({
   initialDate,
 }: PlannerProps & { initialDate: string }) {
   const [view, setView] = useState<View>("day");
-  // Day/Week <-> Timetable <-> Notes toggle; only meaningful in the day and week views
+  // Tasks <-> Timetable <-> Notes toggle; only meaningful in the day and week views
   const [mode, setMode] = useState<Mode>("tasks");
   const { data: session } = authClient.useSession();
   const { pages, ready, toggle } = usePages(session?.user?.id ?? null);

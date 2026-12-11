@@ -112,16 +112,15 @@ export function TimerPanel({
         ? "Newt is running"
         : status === "paused"
           ? `Paused${pauses > 1 ? ` (${pauses}×)` : ""}`
-          : "";
+          : "Newt is idle"; // before Start, and after Reset
 
   return (
     <div className="nt-panel">
       <div className="nt-side nt-side-left">
-        {label && (
-          <span className="nt-state" aria-live="polite">
-            {label}
-          </span>
-        )}
+        {/* always one line of text, so the buttons below never move */}
+        <span className="nt-state" aria-live="polite">
+          {label}
+        </span>
 
         <div className="nt-controls">
           {topics && (

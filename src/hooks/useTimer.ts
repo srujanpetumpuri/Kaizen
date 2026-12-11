@@ -29,7 +29,7 @@ type SessionsResponse = {
 };
 
 /**
- * Focus -> auto break (long after every 4th) -> idle (user starts the next one).
+ * Focus -> idle with the break picked (long after every 4th); the user starts it, and the next focus.
  * Durations come from the settings; a session keeps the length it started with.
  * Signed out: runs locally. Signed in: every step is mirrored to /api/sessions,
  * and the server decides whether a session really counts.
@@ -104,14 +104,17 @@ export function useTimer(
     patch("complete");
     if (kind === "focus") {
       setSessionsToday((n) => n + 1);
-      // Newt collapses, session counted, break starts
-      begin("break", (sessionsToday + 1) % ROUND === 0);
+      // session counted; the break does not start by itself: it is picked
+      // (long after every 4th session) and waits for Start
+      setPicked((sessionsToday + 1) % ROUND === 0 ? "longBreak" : "shortBreak");
+      setPauses(0);
+      setStatus("idle");
     } else {
       setKind("focus");
       setPicked("focus");
       setStatus("idle");
     }
-  }, [kind, sessionsToday, patch, begin]);
+  }, [kind, sessionsToday, patch]);
 
   useEffect(() => {
     if (status !== "running") return;
@@ -178,15 +181,14 @@ export function useTimer(
           setStatus("paused");
         }
       } else if (r.justFinished?.kind === "focus") {
-        // the focus ran out while the tab was closed
+        // the focus ran out while the tab was closed: the break waits for Start
         const done = r.stats?.focusSessions ?? 0;
-        begin("break", done > 0 && done % ROUND === 0);
+        setPicked(done > 0 && done % ROUND === 0 ? "longBreak" : "shortBreak");
       }
     })();
     return () => {
       off = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signedIn]);
 
   // while idle the length follows the selected mode

@@ -91,7 +91,7 @@
   align-items: center;
   gap: 8px;
 }
-/* Day/Week | Timetable | Notes: one toggle with three steps */
+/* Tasks | Timetable | Notes: one toggle with three steps */
 .pl-mode {
   display: inline-flex;
   gap: 3px;
@@ -481,7 +481,12 @@
   gap: 4px;
 }
 .pl-daycol .pl-title {
+  order: 2; /* the name gets its own full-width line under the boxes and arrows */
+  flex: 1 1 100%;
   font-size: 19px;
+}
+.pl-daycol .pl-actions {
+  margin-left: auto;
 }
 .pl-daycol .pl-icon {
   width: 24px;

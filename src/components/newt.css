@@ -182,6 +182,8 @@ body {
   }
 }
 .nt-state {
+  min-height: 1.15em; /* same height whatever the text, so the buttons stay put */
+  white-space: nowrap;
   font-size: 21px;
   opacity: 0.95;
   text-align: center;
@@ -508,8 +510,8 @@ body {
 .nt-timer {
   display: contents;
 }
-/* an idle timer starts when the animation is clicked */
-.nt-timer[data-idle] > .nt-stage {
+/* the animation is a start / pause / resume button (not during the 3-2-1) */
+.nt-timer[data-clickable] > .nt-stage {
   cursor: pointer;
 }
 .nt-timer > .nt-stage,
