@@ -97,13 +97,20 @@ export default function Page() {
       <div
         className="nt-timer"
         data-focus={focused || undefined}
-        data-idle={canStart || undefined}
+        data-clickable={countdown === null || undefined}
         onClick={(e) => {
-          // clicking the animation starts an idle timer
-          const inStage = (e.target as HTMLElement).closest(".nt-stage");
+          // clicking the animation: start an idle timer, resume a paused one,
+          // pause a running one that is in focus. A running timer that is not
+          // in focus (you clicked outside) first returns to focus.
+          const inStage = !!(e.target as HTMLElement).closest(".nt-stage");
           if (inStage && canStart) {
             playSound("start");
             timer.start();
+          } else if (inStage && raw.status === "paused") {
+            playSound("start");
+            timer.resume();
+          } else if (inStage && raw.status === "running" && focused) {
+            raw.pause();
           } else if (raw.status === "running") setWantFocus(true);
         }}
       >

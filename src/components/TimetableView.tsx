@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -12,10 +13,12 @@ import {
 } from "react";
 import { Copy, Plus } from "lucide-react";
 import { useTimetable } from "@/hooks/useTimetable";
+import { useTimetableHours } from "@/hooks/useTimetableHours";
 import { fmtTime } from "@/lib/dates";
 import { TOPIC_COLORS } from "@/lib/topics";
 import {
   DAYS,
+  DAY_NAMES,
   TITLE_MAX,
   isHHMM,
   overlaps,
@@ -236,16 +239,26 @@ export function TimetableView({ weekday }: { weekday?: number } = {}) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const cols = useRef<(HTMLDivElement | null)[]>([]);
 
-  // 7:00-21:00 by default, wider when a block on screen sits outside that
+  // today's column (0 = Monday); null on the server so nothing mismatches
+  const todayWd = useSyncExternalStore(
+    () => () => {},
+    () => (new Date().getDay() + 6) % 7,
+    () => null,
+  );
+
+  // the chosen range (7 AM to 9 PM by default), wider when a block on screen sits outside it
+  const { hours: range, setHours } = useTimetableHours();
   const visible = blocks.filter((b) => shown.includes(b.weekday));
-  const first = Math.min(
-    7,
+  const earliest = Math.min(
+    24,
     ...visible.map((b) => Math.floor(toMin(b.startTime) / 60)),
   );
-  const last = Math.max(
-    21,
+  const latest = Math.max(
+    0,
     ...visible.map((b) => Math.ceil(toMin(b.endTime) / 60)),
   );
+  const first = Math.min(range.from, earliest);
+  const last = Math.max(range.to, latest);
   const hours = last - first;
 
   /** The free time a click at height y of this day's column would add: the hour, trimmed around other blocks. */
@@ -426,6 +439,41 @@ export function TimetableView({ weekday }: { weekday?: number } = {}) {
               : "Click an empty hour to add, a block to edit it. Drag to move (snaps to the hour, Shift for finer), Alt-drag to copy."
             : "Click an hour to add an activity. It repeats every week."}
         </p>
+        <div className="tt-range">
+          <label className="tt-range-field">
+            <span className="tt-label">Hours from</span>
+            <select
+              className="pl-select"
+              value={first}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setHours({ from: v, to: Math.max(last, v + 1) });
+              }}
+            >
+              {Array.from({ length: 24 }, (_, h) => (
+                <option key={h} value={h} disabled={h > earliest || h >= last}>
+                  {fmtHour(h)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="tt-range-field">
+            <span className="tt-label">to</span>
+            <select
+              className="pl-select"
+              value={last}
+              onChange={(e) =>
+                setHours({ from: first, to: Number(e.target.value) })
+              }
+            >
+              {Array.from({ length: 24 }, (_, i) => i + 1).map((h) => (
+                <option key={h} value={h} disabled={h < latest || h <= first}>
+                  {h === 24 ? "12 AM (midnight)" : fmtHour(h)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         <button
           type="button"
           className="nt-btn pl-small"
@@ -445,8 +493,13 @@ export function TimetableView({ weekday }: { weekday?: number } = {}) {
         >
           <div className="tt-corner" />
           {shown.map((w) => (
-            <div key={DAYS[w]} className="tt-head">
-              {DAYS[w]}
+            <div
+              key={DAYS[w]}
+              className="tt-head"
+              data-today={w === todayWd || undefined}
+            >
+              <span>{single ? DAY_NAMES[w] : DAYS[w]}</span>
+              {w === todayWd && <small className="tt-today">Today</small>}
             </div>
           ))}
 
@@ -465,6 +518,7 @@ export function TimetableView({ weekday }: { weekday?: number } = {}) {
                 cols.current[w] = el;
               }}
               className="tt-col"
+              data-today={w === todayWd || undefined}
               style={{ height: hours * ROW }}
               onPointerMove={(e) => {
                 // only highlight the hour under a mouse, and only over empty space

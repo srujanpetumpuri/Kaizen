@@ -32,6 +32,13 @@
   grid-template-columns: 56px minmax(0, 1fr);
 }
 .tt-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  box-sizing: border-box;
   padding: 8px 0;
   text-align: center;
   font-family: var(--font-px);
@@ -241,4 +248,31 @@
 }
 .tt-delete {
   margin-right: auto;
+}
+
+/* today */
+.tt-head[data-today] {
+  color: #2a1c0c;
+  background: var(--gold);
+}
+.tt-today {
+  font-size: 8px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.tt-col[data-today] {
+  background-color: rgba(242, 201, 76, 0.07);
+}
+
+/* the hours range */
+.tt-range {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+.tt-range-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }

@@ -1,6 +1,6 @@
 "use client";
 import "./notes.css";
-import { useState } from "react";
+import { useState, type KeyboardEvent, type MouseEvent } from "react";
 import { NoteDialog } from "./NoteDialog";
 import { useNotes } from "@/hooks/useNotes";
 import { addDays, dayLabel } from "@/lib/dates";
@@ -19,13 +19,30 @@ function NoteCard({
   compact?: boolean;
   onOpen: () => void;
 }) {
+  // scrolling or selecting text in the note must not open the pop-up
+  const click = (e: MouseEvent<HTMLElement>) => {
+    if (window.getSelection()?.toString()) return;
+    const t = e.target as HTMLElement;
+    const box = t.closest<HTMLElement>(".nb-text");
+    if (box && e.nativeEvent.offsetX > box.clientWidth) return; // the scrollbar
+    onOpen();
+  };
+  const key = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onOpen();
+    }
+  };
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       className="nb-card"
       data-today={isToday || undefined}
       data-compact={compact || undefined}
-      onClick={onOpen}
+      onClick={click}
+      onKeyDown={key}
       aria-label={`${text ? "Edit" : "Write"} the note for ${dayLabel(date, { weekday: "long", day: "numeric", month: "long" })}`}
     >
       <span className="nb-card-head">
@@ -47,7 +64,7 @@ function NoteCard({
           {compact ? "No note" : "Nothing written for this day yet."}
         </span>
       )}
-    </button>
+    </div>
   );
 }
 
