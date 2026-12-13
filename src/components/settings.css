@@ -139,3 +139,21 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* reminders */
+.st-reminder {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 12px;
+}
+.st-reminder-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.st-reminder-top .st-field {
+  flex: 1;
+  min-width: 180px;
+}

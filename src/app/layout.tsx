@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageShell } from "@/components/PageShell";
 import { SiteHeader } from "@/components/SiteHeader";
+import { ReviewHost } from "@/components/ReviewHost";
 
 export const metadata: Metadata = {
   title: "Kaizen",
@@ -16,6 +17,7 @@ export default function RootLayout({
         <PageShell>
           <SiteHeader />
           {children}
+          <ReviewHost />
         </PageShell>
       </body>
     </html>

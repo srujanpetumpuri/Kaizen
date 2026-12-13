@@ -262,3 +262,52 @@
     display: none;
   }
 }
+
+/* Remember: the things written down to keep */
+.rm-add {
+  display: flex;
+  gap: 8px;
+}
+.rm-add .pl-input {
+  flex: 1;
+  min-width: 0;
+}
+.rm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rm-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--glass-row);
+  border: 2px solid var(--line);
+}
+.rm-item[data-pinned] {
+  border-color: var(--gold);
+}
+.rm-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 22px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.rm-date {
+  display: block;
+  font-size: 16px;
+  opacity: 0.6;
+}
+.rm-pin[aria-pressed="true"] {
+  color: #2a1c0c;
+  background: var(--gold);
+}
+.nb-sub-toggle {
+  display: inline-flex;
+  gap: 6px;
+}

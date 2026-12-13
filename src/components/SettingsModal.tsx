@@ -3,6 +3,7 @@ import "./settings.css";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
+  Bell,
   Clock,
   Palette,
   User,
@@ -13,6 +14,9 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { isSoundOn, playSound, setSoundOn } from "@/lib/sound";
 import { saveSettings, useSettings } from "@/hooks/useSettings";
+import { useReminders } from "@/hooks/useReminders";
+import { REVIEW_EVENT } from "./ReviewHost";
+import { isHHMM, orderOk, type Reminders, type ReviewKind } from "@/lib/reminders";
 import {
   MAX_MINUTES,
   MIN_MINUTES,
@@ -20,10 +24,11 @@ import {
   type TimerSettings,
 } from "@/lib/settings";
 
-type TabId = "timer" | "sound" | "appearance" | "account";
+type TabId = "timer" | "reminders" | "sound" | "appearance" | "account";
 
 const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
   { id: "timer", label: "Timer", icon: Clock },
+  { id: "reminders", label: "Reminders", icon: Bell },
   { id: "sound", label: "Sound", icon: Volume2 },
   { id: "appearance", label: "Appearance", icon: Palette },
   { id: "account", label: "Account", icon: User },
@@ -95,6 +100,89 @@ function TimerTab() {
         {MIN_MINUTES}–{MAX_MINUTES} minutes. The long break comes after every
         4th pomodoro. Changes apply from the next session and are saved on this
         browser.
+      </p>
+    </>
+  );
+}
+
+const REMINDER_ROWS: {
+  kind: ReviewKind;
+  label: string;
+  on: "eveningOn" | "morningOn";
+  time: "eveningTime" | "morningTime";
+  blurb: string;
+}[] = [
+  {
+    kind: "morning",
+    label: "Morning brief",
+    on: "morningOn",
+    time: "morningTime",
+    blurb: "Yesterday's results, what was left over, and today's plan.",
+  },
+  {
+    kind: "evening",
+    label: "Evening review",
+    on: "eveningOn",
+    time: "eveningTime",
+    blurb: "How today went, what to do with unfinished tasks, a reflection, things to remember and tomorrow's tasks.",
+  },
+];
+
+function RemindersTab({ onPreview }: { onPreview: () => void }) {
+  const { data } = authClient.useSession();
+  const { reminders, ready, save } = useReminders(data?.user?.id ?? null);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!data?.user)
+    return <p className="st-hint">Sign in to get the evening review and the morning brief.</p>;
+
+  async function change(patch: Partial<Reminders>) {
+    const next = { ...reminders, ...patch };
+    if (!orderOk(next)) return setError("The morning brief must be earlier than the evening review.");
+    setError(null);
+    if (!(await save(patch))) setError("Couldn't save. Try again.");
+  }
+
+  return (
+    <>
+      {REMINDER_ROWS.map((row) => (
+        <div key={row.kind} className="st-reminder">
+          <div className="st-reminder-top">
+            <label className="st-field">
+              <span className="st-label">{row.label}</span>
+              <input
+                type="checkbox"
+                checked={reminders[row.on]}
+                disabled={!ready}
+                onChange={(e) => change({ [row.on]: e.target.checked })}
+              />
+            </label>
+            <input
+              className="pl-date"
+              type="time"
+              value={reminders[row.time]}
+              disabled={!ready || !reminders[row.on]}
+              aria-label={`${row.label} time`}
+              onChange={(e) => isHHMM(e.target.value) && change({ [row.time]: e.target.value })}
+            />
+            <button
+              type="button"
+              className="nt-btn pl-small"
+              onClick={() => {
+                onPreview();
+                window.dispatchEvent(new CustomEvent(REVIEW_EVENT, { detail: row.kind }));
+              }}
+            >
+              Preview
+            </button>
+          </div>
+          <p className="st-hint">{row.blurb}</p>
+        </div>
+      ))}
+      {error && <p className="nb-error" role="alert">{error}</p>}
+      <p className="st-hint">
+        Each one appears once a day, while Kaizen is open. If it was closed at that time, it shows the
+        next time you open it. Saved on your account.
       </p>
     </>
   );
@@ -223,6 +311,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
           <section className="st-content">
             {tab === "timer" && <TimerTab />}
+            {tab === "reminders" && <RemindersTab onPreview={close} />}
             {tab === "sound" && <SoundTab />}
             {tab === "appearance" && (
               <div className="st-empty">
