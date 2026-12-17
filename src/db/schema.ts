@@ -95,6 +95,8 @@ export const tasks = pgTable(
     completedAt: timestamp("completed_at"),
     // the task was not done in the end; never true together with completed
     failed: boolean("failed").notNull().default(false),
+    // a short "remember this" left in the evening review, shown again next morning
+    carryNote: text("carry_note"),
     sortOrder: integer("sort_order").notNull().default(0), // order within a day
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -234,6 +236,11 @@ export const userPrefs = pgTable("user_prefs", {
     .array()
     .notNull()
     .default(sql`'{}'::text[]`),
+  // when the evening review and the morning brief pop up ("HH:MM", local time)
+  eveningTime: text("evening_time").notNull().default("21:00"),
+  morningTime: text("morning_time").notNull().default("06:30"),
+  eveningOn: boolean("evening_on").notNull().default(true),
+  morningOn: boolean("morning_on").notNull().default(true),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
@@ -277,4 +284,44 @@ export const timetableBlocks = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [index("timetable_user_day_idx").on(t.userId, t.weekday)],
+);
+
+
+/* ════════════════ REMEMBER ════════════════
+   Things the user wants to keep ("write down anything you want to remember"),
+   written in the evening review. Separate from the daily notes so the important
+   ones can be pinned and looked at on their own. */
+
+export const rememberItems = pgTable(
+  "remember_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    pinned: boolean("pinned").notNull().default(false),
+    date: date("written_on", { mode: "string" }).notNull(), // the day it was written
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("remember_user_idx").on(t.userId, t.pinned, t.createdAt)],
+);
+
+
+/* ════════════════ REVIEW LOG ════════════════
+   One row per user, day and kind ("evening" | "morning") once that pop-up
+   has been dealt with, so it shows only once a day. */
+
+export const reviewLog = pgTable(
+  "review_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    date: date("review_date", { mode: "string" }).notNull(),
+    kind: text("kind").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("review_log_user_date_kind_idx").on(t.userId, t.date, t.kind)],
 );

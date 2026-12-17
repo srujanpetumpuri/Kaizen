@@ -112,9 +112,15 @@
 .pl-mode-btn:hover:not(:disabled) {
   background: var(--glass-btn);
 }
-.pl-mode-btn[aria-pressed="true"] {
+.pl-mode-btn[aria-pressed="true"],
+.pl-mode-btn[aria-pressed="true"]:hover:not(:disabled) {
   color: #2a1c0c;
   background: var(--gold);
+}
+.pl-mode-star {
+  padding-left: 9px;
+  padding-right: 9px;
+  font-size: 14px;
 }
 .pl-mode-btn:disabled {
   opacity: 0.5;

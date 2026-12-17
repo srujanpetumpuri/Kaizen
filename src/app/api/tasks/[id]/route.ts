@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
+import { CARRY_MAX } from "@/lib/reminders";
 import { tasks } from "@/db/schema";
 import {
   badRequest, isDate, isTime, isUuid, notFound, readJson, requireUser, unauthorized,
@@ -7,7 +8,7 @@ import {
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// PATCH any of: { title, notes, dueDate (move to another day / null), completed, failed, sortOrder }
+// PATCH any of: { title, notes, carryNote, dueDate (move to another day / null), completed, failed, sortOrder }
 // completed and failed never both stay true: setting one clears the other.
 export async function PATCH(req: Request, { params }: Ctx) {
   const user = await requireUser();
@@ -39,6 +40,12 @@ export async function PATCH(req: Request, { params }: Ctx) {
     if (body.dueTime !== null && !isTime(body.dueTime))
       return badRequest("dueTime must be HH:MM (24h) or null");
     patch.dueTime = body.dueTime as string | null;
+  }
+  if ("carryNote" in body) {
+    if (body.carryNote !== null && (typeof body.carryNote !== "string" || body.carryNote.length > CARRY_MAX))
+      return badRequest(`carryNote must be a string up to ${CARRY_MAX} characters or null`);
+    const c = typeof body.carryNote === "string" ? body.carryNote.trim() : null;
+    patch.carryNote = c || null;
   }
   if ("completed" in body) {
     if (typeof body.completed !== "boolean") return badRequest("completed must be a boolean");

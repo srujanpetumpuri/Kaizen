@@ -10,10 +10,11 @@ export type Task = {
   dueTime: string | null; // "HH:MM"
   completed: boolean;
   failed: boolean; // not done in the end; excludes completed
+  carryNote?: string | null; // left in the evening review, shown again next morning
   sortOrder: number;
 };
 type Patch = Partial<
-  Pick<Task, "title" | "dueDate" | "dueTime" | "completed" | "failed">
+  Pick<Task, "title" | "dueDate" | "dueTime" | "completed" | "failed" | "carryNote">
 >;
 
 const cmp = (a: Task, b: Task) =>

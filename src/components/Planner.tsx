@@ -1,6 +1,6 @@
 "use client";
 import "./planner.css";
-import { useState, useSyncExternalStore } from "react";
+import { Fragment, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useTasks } from "@/hooks/useTasks";
@@ -22,6 +22,7 @@ import { MonthView } from "./MonthView";
 import { GoalsPanel } from "./GoalsPanel";
 import { TimetableView } from "./TimetableView";
 import { NotesView } from "./NotesView";
+import { RememberView } from "./RememberView";
 
 type View = "day" | "week" | "month";
 // what the day and week views show: the tasks, the repeating timetable, or the day's notes
@@ -60,6 +61,8 @@ function PlannerBody({
   const [view, setView] = useState<View>("day");
   // Tasks <-> Timetable <-> Notes toggle; only meaningful in the day and week views
   const [mode, setMode] = useState<Mode>("tasks");
+  // inside Notes: the day notes, or the list of things to remember
+  const [notesTab, setNotesTab] = useState<"notes" | "remember">("notes");
   const { data: session } = authClient.useSession();
   const { pages, ready, toggle } = usePages(session?.user?.id ?? null);
   const hasTimetable = pages.includes("timetable");
@@ -164,27 +167,46 @@ function PlannerBody({
         ) : (
           <div className="pl-mode" role="group" aria-label="What to show">
             {MODES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                className="pl-mode-btn"
-                aria-pressed={shownMode === m.id}
-                disabled={
-                  !ready &&
-                  ((m.id === "timetable" && !hasTimetable) ||
-                    (m.id === "notes" && !hasNotes))
-                }
-                title={modeHint[m.id]}
-                onClick={() => pickMode(m.id)}
-              >
-                {m.label}
-              </button>
+              <Fragment key={m.id}>
+                <button
+                  type="button"
+                  className="pl-mode-btn"
+                  aria-pressed={
+                    shownMode === m.id && !(m.id === "notes" && notesTab === "remember")
+                  }
+                  disabled={
+                    !ready &&
+                    ((m.id === "timetable" && !hasTimetable) ||
+                      (m.id === "notes" && !hasNotes))
+                  }
+                  title={modeHint[m.id]}
+                  onClick={() => {
+                    if (m.id === "notes") setNotesTab("notes");
+                    pickMode(m.id);
+                  }}
+                >
+                  {m.label}
+                </button>
+                {/* the star appears next to Notes once Notes is open: it shows the things to remember */}
+                {m.id === "notes" && notesOn && (
+                  <button
+                    type="button"
+                    className="pl-mode-btn pl-mode-star"
+                    aria-pressed={notesTab === "remember"}
+                    aria-label="Remember"
+                    title="Things to remember"
+                    onClick={() => setNotesTab("remember")}
+                  >
+                    ★
+                  </button>
+                )}
+              </Fragment>
             ))}
           </div>
         )}
         <div className="pl-nav">
           {/* the week timetable repeats every week, so it has no date to step through */}
-          {!(ttOn && view === "week") && (
+          {!(ttOn && view === "week") && !(notesOn && notesTab === "remember") && (
             <>
               <button
                 type="button"
@@ -223,7 +245,12 @@ function PlannerBody({
           <TimetableView key={`day-${weekday}`} weekday={weekday} />
         </div>
       )}
-      {view === "day" && notesOn && (
+      {notesOn && notesTab === "remember" && (
+        <div className="pl-body">
+          <RememberView />
+        </div>
+      )}
+      {view === "day" && notesOn && notesTab === "notes" && (
         <div className="pl-body">
           <NotesView
             view="day"
@@ -241,7 +268,7 @@ function PlannerBody({
           <TimetableView key="week" />
         </div>
       )}
-      {view === "week" && notesOn && (
+      {view === "week" && notesOn && notesTab === "notes" && (
         <div className="pl-body">
           <NotesView
             view="week"
