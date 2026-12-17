@@ -529,7 +529,7 @@
   padding: 4px 6px;
   background: var(--glass-row);
   border: 2px solid var(--line);
-  cursor: cell; /* click empty space to add a task */
+  cursor: pointer; /* click a day to open it */
   overflow: hidden;
   text-shadow: inherit;
 }

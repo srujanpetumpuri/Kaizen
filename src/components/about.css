@@ -1,0 +1,40 @@
+/* About page (glass; palette lives in newt.css, .pl-panel and .pl-heading in planner.css) */
+.ab-page {
+  max-width: 760px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+.ab-lead {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+}
+.ab-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+.ab-item {
+  padding: 10px 12px;
+  background: var(--glass-row);
+  border: 2px solid var(--line);
+}
+.ab-title {
+  margin: 0 0 6px;
+  font-family: var(--font-px);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--gold);
+}
+.ab-text {
+  margin: 0;
+  opacity: 0.9;
+}
+.ab-note {
+  margin: 0;
+  opacity: 0.75;
+}

@@ -9,6 +9,7 @@ import { NewtStage, type NewtMode } from "@/components/NewtStage";
 import { TimerClock, TimerPanel } from "@/components/TimerPanel";
 import { SessionTrack } from "@/components/SessionProgress";
 import { playSound } from "@/lib/sound";
+import { askNotifyPermission, isNotifyOn } from "@/lib/notify";
 
 /** Seconds counted down (3, 2, 1) before a timer that was idle really starts. */
 const COUNTDOWN_FROM = 3;
@@ -51,6 +52,8 @@ export default function Page() {
     ...raw,
     start: () => {
       if (countdown !== null || raw.status !== "idle") return;
+      // browsers only show the permission prompt after a click, and Start is one
+      if (isNotifyOn()) void askNotifyPermission();
       setCountdown(COUNTDOWN_FROM);
       setWantFocus(true);
     },

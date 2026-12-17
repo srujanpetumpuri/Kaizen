@@ -1,5 +1,6 @@
 "use client";
 import { playSound } from "@/lib/sound";
+import { notifyDone } from "@/lib/notify";
 import { tick } from "@/lib/ticker";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
@@ -101,6 +102,7 @@ export function useTimer(
   const finish = useCallback(() => {
     setRemaining(0);
     playSound("complete");
+    notifyDone(kind);
     patch("complete");
     if (kind === "focus") {
       setSessionsToday((n) => n + 1);
