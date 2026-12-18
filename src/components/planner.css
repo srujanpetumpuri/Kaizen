@@ -42,6 +42,13 @@
   color: var(--gold);
   border-color: var(--line);
 }
+/* secondary link (About): dimmed until hovered or open */
+.pl-link[data-muted]:not([aria-current]) {
+  opacity: 0.55;
+}
+.pl-link[data-muted]:not([aria-current]):hover {
+  opacity: 1;
+}
 .pl-link[aria-current="page"] {
   color: #2a1c0c;
   background: var(--gold);
@@ -99,6 +106,30 @@
   padding: 3px;
   background: var(--glass-input);
   border: 2px solid var(--line-hi);
+}
+/* the toggle plus the (optional) star beside it; the star floats so the toggle's size is fixed */
+.pl-modewrap {
+  position: relative;
+  display: inline-flex;
+  margin: 0 auto 0 0;
+}
+.pl-modewrap .pl-mode {
+  margin: 0;
+}
+.pl-modewrap .pl-mode-star {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 9px;
+  background: var(--glass-input);
+  border: 2px solid var(--line-hi);
+}
+.pl-datenav {
+  display: contents;
+}
+.pl-datenav[data-off] {
+  visibility: hidden;
 }
 .pl-mode-btn {
   padding: 9px 12px;
@@ -529,7 +560,7 @@
   padding: 4px 6px;
   background: var(--glass-row);
   border: 2px solid var(--line);
-  cursor: cell; /* click empty space to add a task */
+  cursor: pointer; /* click a day to open it */
   overflow: hidden;
   text-shadow: inherit;
 }

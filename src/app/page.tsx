@@ -9,9 +9,12 @@ import { NewtStage, type NewtMode } from "@/components/NewtStage";
 import { TimerClock, TimerPanel } from "@/components/TimerPanel";
 import { SessionTrack } from "@/components/SessionProgress";
 import { playSound } from "@/lib/sound";
+import { askNotifyPermission, isNotifyOn } from "@/lib/notify";
 
 /** Seconds counted down (3, 2, 1) before a timer that was idle really starts. */
 const COUNTDOWN_FROM = 3;
+/** A running timer goes into focus mode after the mouse (or keyboard) has been still this long. */
+const IDLE_FOCUS_MS = 5000;
 
 export default function Page() {
   const { data } = authClient.useSession();
@@ -30,11 +33,13 @@ export default function Page() {
 
   useEffect(() => {
     if (countdown === null) return;
+    playSound("tick");
     const t = setTimeout(() => {
       if (countdown > 1) {
         setCountdown(countdown - 1);
       } else {
         setCountdown(null);
+        playSound("go");
         startNow.current();
       }
     }, 1000);
@@ -51,6 +56,8 @@ export default function Page() {
     ...raw,
     start: () => {
       if (countdown !== null || raw.status !== "idle") return;
+      // browsers only show the permission prompt after a click, and Start is one
+      if (isNotifyOn()) void askNotifyPermission();
       setCountdown(COUNTDOWN_FROM);
       setWantFocus(true);
     },
@@ -66,6 +73,24 @@ export default function Page() {
       } else raw.reset();
     },
   };
+
+  // leave the mouse alone for a few seconds and a running timer goes into focus on its own;
+  // any movement, click, key press or touch starts the wait over
+  const running = raw.status === "running";
+  useEffect(() => {
+    if (!running || focused) return;
+    let t = setTimeout(() => setWantFocus(true), IDLE_FOCUS_MS);
+    const wake = () => {
+      clearTimeout(t);
+      t = setTimeout(() => setWantFocus(true), IDLE_FOCUS_MS);
+    };
+    const events = ["pointermove", "pointerdown", "keydown", "wheel"] as const;
+    for (const e of events) window.addEventListener(e, wake, { passive: true });
+    return () => {
+      clearTimeout(t);
+      for (const e of events) window.removeEventListener(e, wake);
+    };
+  }, [running, focused]);
 
   useEffect(() => {
     if (!focused) return;

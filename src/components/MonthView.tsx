@@ -36,7 +36,7 @@ export function MonthView({
         const list = tasks.filter((t) => t.dueDate === d);
         const done = list.filter((t) => t.completed).length;
         return (
-          // click empty space in a cell to add a task (pop-up); the day number opens the day view
+          // click anywhere on a day to open it in the day view; the + button adds a task (pop-up)
           <div
             key={d}
             className="pl-cell"
@@ -45,8 +45,9 @@ export function MonthView({
             data-today={d === t0 || undefined}
             aria-label={`${d}, ${list.length} tasks`}
             onClick={(e) => {
+              // the day number, "+" and "+N more" buttons do their own thing
               if ((e.target as HTMLElement).closest("button, input")) return;
-              setAdding(d);
+              onPickDay(d);
             }}
           >
             <div className="pl-cellhead">

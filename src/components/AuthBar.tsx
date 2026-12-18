@@ -38,9 +38,10 @@ export function AuthBar({
   const pathname = usePathname();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const links = [
-    { href: "/", label: "Timer" },
-    { href: "/tasks", label: "Tasks" },
-    { href: "/stats", label: "Stats" },
+    { href: "/", label: "Timer", muted: false },
+    { href: "/tasks", label: "Tasks", muted: false },
+    { href: "/stats", label: "Stats", muted: false },
+    { href: "/about", label: "About", muted: true },
   ];
   return (
     <div className="pl-auth">
@@ -54,6 +55,7 @@ export function AuthBar({
               key={l.href}
               href={l.href}
               className="pl-link"
+              data-muted={l.muted || undefined}
               aria-current={pathname === l.href ? "page" : undefined}
             >
               {l.label}

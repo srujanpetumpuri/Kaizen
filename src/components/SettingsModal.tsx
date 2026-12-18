@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
   Bell,
+  BellRing,
   Clock,
   Palette,
   User,
@@ -13,6 +14,12 @@ import {
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { isSoundOn, playSound, setSoundOn } from "@/lib/sound";
+import {
+  askNotifyPermission,
+  isNotifyOn,
+  notifyPermission,
+  setNotifyOn,
+} from "@/lib/notify";
 import { saveSettings, useSettings } from "@/hooks/useSettings";
 import { useReminders } from "@/hooks/useReminders";
 import { REVIEW_EVENT } from "./ReviewHost";
@@ -24,12 +31,13 @@ import {
   type TimerSettings,
 } from "@/lib/settings";
 
-type TabId = "timer" | "reminders" | "sound" | "appearance" | "account";
+type TabId = "timer" | "reminders" | "sound" | "notifications" | "appearance" | "account";
 
 const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
   { id: "timer", label: "Timer", icon: Clock },
   { id: "reminders", label: "Reminders", icon: Bell },
   { id: "sound", label: "Sound", icon: Volume2 },
+  { id: "notifications", label: "Notifications", icon: BellRing },
   { id: "appearance", label: "Appearance", icon: Palette },
   { id: "account", label: "Account", icon: User },
 ];
@@ -212,6 +220,37 @@ function SoundTab() {
   );
 }
 
+function NotificationsTab() {
+  const [on, setOn] = useState(isNotifyOn);
+  const [perm, setPerm] = useState(notifyPermission);
+  return (
+    <>
+      <label className="st-field">
+        <span className="st-label">Notify when a session ends</span>
+        <input
+          type="checkbox"
+          checked={on}
+          disabled={perm === "unsupported"}
+          onChange={async (e) => {
+            setOn(e.target.checked);
+            setNotifyOn(e.target.checked);
+            if (e.target.checked) setPerm(await askNotifyPermission());
+          }}
+        />
+      </label>
+      <p className="st-hint">
+        {perm === "unsupported"
+          ? "This browser doesn't support notifications."
+          : perm === "denied"
+            ? "Notifications are blocked for this site. Allow them in your browser's site settings, then reload."
+            : perm === "default" && on
+              ? "Your browser will ask for permission the first time you start a timer."
+              : "Shows a browser notification when a focus session or break ends, even if you're in another tab or window. Kaizen has to stay open in a tab. Saved on this browser."}
+      </p>
+    </>
+  );
+}
+
 function AccountTab() {
   const { data, isPending } = authClient.useSession();
   const pathname = usePathname();
@@ -313,6 +352,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             {tab === "timer" && <TimerTab />}
             {tab === "reminders" && <RemindersTab onPreview={close} />}
             {tab === "sound" && <SoundTab />}
+            {tab === "notifications" && <NotificationsTab />}
             {tab === "appearance" && (
               <div className="st-empty">
                 Appearance options are coming soon.
