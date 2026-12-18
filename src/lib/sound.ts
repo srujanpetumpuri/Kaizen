@@ -1,6 +1,6 @@
 // Small synthesized sounds (Web Audio), so there are no audio files to ship.
 // Browsers only allow audio after a click, so the first sound is made from a button press.
-export type SoundName = "start" | "reset" | "complete";
+export type SoundName = "start" | "reset" | "complete" | "tick" | "go";
 
 const KEY = "kaizen:sound";
 let ctx: AudioContext | null = null;
@@ -30,6 +30,12 @@ const NOTES: Record<SoundName, [number, number, number][]> = {
   reset: [
     [440, 0, 0.09],
     [294, 0.09, 0.14],
+  ],
+  // the 3, 2, 1 before a timer starts: a short beep per number, a higher one on go
+  tick: [[587, 0, 0.1]],
+  go: [
+    [880, 0, 0.1],
+    [1175, 0.1, 0.25],
   ],
   complete: [
     [523, 0, 0.16],

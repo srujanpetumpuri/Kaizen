@@ -1,6 +1,6 @@
 "use client";
 import "./planner.css";
-import { Fragment, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useTasks } from "@/hooks/useTasks";
@@ -165,10 +165,11 @@ function PlannerBody({
         {view === "month" ? (
           <h1 className="pl-heading">Tasks</h1>
         ) : (
-          <div className="pl-mode" role="group" aria-label="What to show">
-            {MODES.map((m) => (
-              <Fragment key={m.id}>
+          <div className="pl-modewrap">
+            <div className="pl-mode" role="group" aria-label="What to show">
+              {MODES.map((m) => (
                 <button
+                  key={m.id}
                   type="button"
                   className="pl-mode-btn"
                   aria-pressed={
@@ -187,27 +188,31 @@ function PlannerBody({
                 >
                   {m.label}
                 </button>
-                {/* the star appears next to Notes once Notes is open: it shows the things to remember */}
-                {m.id === "notes" && notesOn && (
-                  <button
-                    type="button"
-                    className="pl-mode-btn pl-mode-star"
-                    aria-pressed={notesTab === "remember"}
-                    aria-label="Remember"
-                    title="Things to remember"
-                    onClick={() => setNotesTab("remember")}
-                  >
-                    ★
-                  </button>
-                )}
-              </Fragment>
-            ))}
+              ))}
+            </div>
+            {/* the star appears next to the toggle once Notes is open (it shows the things to
+                remember). It sits outside the toggle so the toggle never changes size. */}
+            {notesOn && (
+              <button
+                type="button"
+                className="pl-mode-btn pl-mode-star"
+                aria-pressed={notesTab === "remember"}
+                aria-label="Remember"
+                title="Things to remember"
+                onClick={() => setNotesTab("remember")}
+              >
+                ★
+              </button>
+            )}
           </div>
         )}
         <div className="pl-nav">
           {/* the week timetable repeats every week, so it has no date to step through */}
-          {!(ttOn && view === "week") && !(notesOn && notesTab === "remember") && (
-            <>
+          {/* hidden, not removed, so the header keeps its size when it has no date to step through */}
+          {(() => {
+            const noDates = (ttOn && view === "week") || (notesOn && notesTab === "remember");
+            return (
+            <span className="pl-datenav" data-off={noDates || undefined} inert={noDates || undefined}>
               <button
                 type="button"
                 className="pl-icon"
@@ -225,8 +230,9 @@ function PlannerBody({
               >
                 ›
               </button>
-            </>
-          )}
+            </span>
+            );
+          })()}
           <select
             className="pl-select"
             value={view}
