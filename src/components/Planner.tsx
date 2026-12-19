@@ -21,12 +21,31 @@ import { WeekView } from "./WeekView";
 import { MonthView } from "./MonthView";
 import { GoalsPanel } from "./GoalsPanel";
 import { TimetableView } from "./TimetableView";
+import { PlanView } from "./PlanView";
 import { NotesView } from "./NotesView";
 import { RememberView } from "./RememberView";
 
 type View = "day" | "week" | "month";
 // what the day and week views show: the tasks, the repeating timetable, or the day's notes
 type Mode = "tasks" | "timetable" | "notes";
+
+// the timetables behind the Timetable tab: the usual one, and the workout and food plans.
+// The dots under the tab pick one; pressing the tab again steps to the next.
+type TT = "time" | "workout" | "food";
+const TT_VIEWS: { id: TT; label: string }[] = [
+  { id: "time", label: "Timetable" },
+  { id: "workout", label: "Workouts" },
+  { id: "food", label: "Food" },
+];
+const TT_KEY = "kaizen:timetable-kind";
+const readTT = (): TT => {
+  try {
+    const v = localStorage.getItem(TT_KEY);
+    return TT_VIEWS.some((t) => t.id === v) ? (v as TT) : "time";
+  } catch {
+    return "time";
+  }
+};
 
 const MODES: { id: Mode; label: string }[] = [
   { id: "tasks", label: "Tasks" },
@@ -63,6 +82,16 @@ function PlannerBody({
   const [mode, setMode] = useState<Mode>("tasks");
   // inside Notes: the day notes, or the list of things to remember
   const [notesTab, setNotesTab] = useState<"notes" | "remember">("notes");
+  // which timetable the Timetable tab shows (remembered on this browser)
+  const [ttKind, setTTKind] = useState<TT>(readTT);
+  const pickTT = (next: TT) => {
+    setTTKind(next);
+    try {
+      localStorage.setItem(TT_KEY, next);
+    } catch {
+      // storage blocked: the choice only lasts until reload
+    }
+  };
   const { data: session } = authClient.useSession();
   const { pages, ready, toggle } = usePages(session?.user?.id ?? null);
   const hasTimetable = pages.includes("timetable");
@@ -167,28 +196,69 @@ function PlannerBody({
         ) : (
           <div className="pl-modewrap">
             <div className="pl-mode" role="group" aria-label="What to show">
-              {MODES.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  className="pl-mode-btn"
-                  aria-pressed={
-                    shownMode === m.id && !(m.id === "notes" && notesTab === "remember")
-                  }
-                  disabled={
-                    !ready &&
-                    ((m.id === "timetable" && !hasTimetable) ||
-                      (m.id === "notes" && !hasNotes))
-                  }
-                  title={modeHint[m.id]}
-                  onClick={() => {
-                    if (m.id === "notes") setNotesTab("notes");
-                    pickMode(m.id);
-                  }}
-                >
-                  {m.label}
-                </button>
-              ))}
+              {MODES.map((m) => {
+                const btn = (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className="pl-mode-btn"
+                    aria-pressed={
+                      shownMode === m.id && !(m.id === "notes" && notesTab === "remember")
+                    }
+                    disabled={
+                      !ready &&
+                      ((m.id === "timetable" && !hasTimetable) ||
+                        (m.id === "notes" && !hasNotes))
+                    }
+                    title={
+                      m.id === "timetable" && shownMode === "timetable"
+                        ? `${modeHint[m.id]}. Press again for the next timetable`
+                        : modeHint[m.id]
+                    }
+                    onClick={() => {
+                      if (m.id === "notes") setNotesTab("notes");
+                      // pressing Timetable while it is open steps to the next timetable
+                      if (m.id === "timetable" && shownMode === "timetable")
+                        pickTT(
+                          TT_VIEWS[
+                            (TT_VIEWS.findIndex((t) => t.id === ttKind) + 1) %
+                              TT_VIEWS.length
+                          ].id,
+                        );
+                      pickMode(m.id);
+                    }}
+                  >
+                    {m.label}
+                  </button>
+                );
+                if (m.id !== "timetable") return btn;
+                return (
+                  <span
+                    key={m.id}
+                    className="pl-mode-tt"
+                    data-on={shownMode === "timetable" || undefined}
+                  >
+                    {btn}
+                    {/* three small dots under the label: timetable, workouts, food */}
+                    <span className="pl-dots" role="group" aria-label="Which timetable">
+                      {TT_VIEWS.map((v) => (
+                        <button
+                          key={v.id}
+                          type="button"
+                          className="pl-dot"
+                          aria-pressed={ttKind === v.id}
+                          aria-label={v.label}
+                          title={v.label}
+                          onClick={() => {
+                            pickTT(v.id);
+                            pickMode("timetable");
+                          }}
+                        />
+                      ))}
+                    </span>
+                  </span>
+                );
+              })}
             </div>
             {/* the star appears next to the toggle once Notes is open (it shows the things to
                 remember). It sits outside the toggle so the toggle never changes size. */}
@@ -248,7 +318,11 @@ function PlannerBody({
 
       {view === "day" && ttOn && (
         <div className="pl-body">
-          <TimetableView key={`day-${weekday}`} weekday={weekday} />
+          {ttKind === "time" ? (
+            <TimetableView key={`day-${weekday}`} weekday={weekday} />
+          ) : (
+            <PlanView key={`${ttKind}-${weekday}`} kind={ttKind} weekday={weekday} />
+          )}
         </div>
       )}
       {notesOn && notesTab === "remember" && (
@@ -271,7 +345,11 @@ function PlannerBody({
       )}
       {view === "week" && ttOn && (
         <div className="pl-body">
-          <TimetableView key="week" />
+          {ttKind === "time" ? (
+            <TimetableView key="week" />
+          ) : (
+            <PlanView key={ttKind} kind={ttKind} />
+          )}
         </div>
       )}
       {view === "week" && notesOn && notesTab === "notes" && (

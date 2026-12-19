@@ -287,6 +287,75 @@ export const timetableBlocks = pgTable(
 );
 
 
+/* ════════════════ WEEK PLANS (workouts, food) ════════════════
+   Simple repeating weekly plans that sit beside the timetable: no times, just a slot
+   ("morning", "lunch"...) on a weekday. One entry per (kind, weekday, slot).
+   weekday: 0 = Monday ... 6 = Sunday. minutes is only used by older food entries. */
+
+export const planItems = pgTable(
+  "plan_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // "workout" | "food"
+    weekday: integer("weekday").notNull(),
+    slot: text("slot").notNull(),
+    title: text("title").notNull(), // muscle group / dish
+    details: text("details"), // exercises and reps / ingredients
+    minutes: integer("minutes"), // time taken, in minutes
+    lastMinutes: integer("last_minutes"), // no longer used; kept so db:push has nothing to drop
+    notes: text("notes"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("plan_items_slot_idx").on(t.userId, t.kind, t.weekday, t.slot),
+  ],
+);
+
+
+/* ════════════════ DISHES (food library) ════════════════
+   Every dish you plan or create is saved by name (one per name, ignoring case), with its
+   ingredients, how long it takes, how long it took last time and a log of dated notes. */
+
+export const dishes = pgTable(
+  "dishes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    ingredients: text("ingredients"),
+    minutes: integer("minutes"), // time taken, in minutes
+    lastMinutes: integer("last_minutes"), // no longer used; kept so db:push has nothing to drop
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("dishes_user_name_idx").on(t.userId, sql`lower(${t.name})`),
+  ],
+);
+
+export const dishNotes = pgTable(
+  "dish_notes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    dishId: uuid("dish_id")
+      .notNull()
+      .references(() => dishes.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(), // when the note was written
+  },
+  (t) => [index("dish_notes_dish_idx").on(t.dishId)],
+);
+
+
 /* ════════════════ REMEMBER ════════════════
    Things the user wants to keep ("write down anything you want to remember"),
    written in the evening review. Separate from the daily notes so the important

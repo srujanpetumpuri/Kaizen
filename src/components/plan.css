@@ -1,0 +1,273 @@
+/* Workout / food week plans (palette comes from newt.css, dialog and hint styles from timetable.css) */
+.pn-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+.pn-name {
+  font-weight: 400;
+  color: var(--c);
+}
+.pn {
+  min-width: 680px;
+  display: grid;
+  grid-template-columns: 104px repeat(var(--days), minmax(0, 1fr));
+  gap: 6px;
+}
+/* one day: a single column, no sideways scrolling */
+.pn[data-single] {
+  min-width: 0;
+}
+.pn-row {
+  display: contents;
+}
+.pn-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 6px 0;
+  font-family: var(--font-px);
+  font-size: 11px;
+  color: var(--gold);
+  border-bottom: 2px solid var(--line-hi);
+}
+.pn-slot {
+  display: flex;
+  align-items: flex-start;
+  padding-top: 8px;
+  font-size: 18px;
+  opacity: 0.75;
+}
+.pn-cell {
+  min-height: 78px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 8px;
+  box-sizing: border-box;
+  overflow: hidden;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.05;
+  text-align: left;
+  color: var(--text);
+  background: var(--glass-row);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.pn-cell:hover {
+  border-color: var(--gold);
+}
+.pn-cell:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 1px;
+}
+.pn-cell[data-today] {
+  background: rgba(242, 201, 76, 0.07);
+}
+.pn-cell[data-filled] {
+  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+  border-left: 5px solid var(--c);
+  background: color-mix(in srgb, var(--c) 18%, #0e2016);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.pn-add {
+  margin: auto;
+  font-size: 22px;
+  opacity: 0;
+}
+.pn-cell:hover .pn-add,
+.pn-cell:focus-visible .pn-add {
+  opacity: 0.6;
+}
+@media (hover: none) {
+  .pn-add {
+    opacity: 0.25;
+  }
+}
+.pn-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 20px;
+}
+.pn-details,
+.pn-note {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+  opacity: 0.8;
+  font-size: 16px;
+}
+.pn-note {
+  font-style: italic;
+  opacity: 0.6;
+}
+.pn-meta {
+  font-size: 15px;
+  color: var(--gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* the editor reuses the timetable dialog */
+.pn-dialog {
+  width: min(440px, calc(100vw - 24px));
+}
+.pn-text {
+  resize: vertical;
+  font-family: inherit;
+}
+
+/* the food view's toolbar: hint on the left, dish buttons on the right */
+.pn-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.pn-bar-btns {
+  display: flex;
+  gap: 8px;
+}
+
+/* dish card: the log of notes, each with a grayed-out time */
+.pn-addnote {
+  display: flex;
+  gap: 8px;
+}
+.pn-notes {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  max-height: 180px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pn-notes-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 8px;
+  align-items: start;
+  padding: 4px 8px;
+  background: var(--glass-row);
+  border-left: 3px solid var(--c, var(--gold));
+}
+.pn-notes-text {
+  grid-column: 1;
+  overflow-wrap: anywhere;
+}
+.pn-when {
+  grid-column: 1;
+  font-size: 15px;
+  opacity: 0.45; /* grayed out */
+}
+.pn-x {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0.4;
+}
+.pn-x:hover {
+  opacity: 1;
+  background: var(--fail-dark);
+}
+
+/* the list of dishes */
+.pn-listhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pn-listhead .pl-heading {
+  margin: 0;
+}
+.pn-dishes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 340px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pn-dish {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  box-sizing: border-box;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: var(--glass-row);
+  border: 1px solid var(--line);
+  border-left: 4px solid #f2994a;
+  cursor: pointer;
+}
+.pn-dish:hover,
+.pn-dish:focus-visible {
+  border-color: var(--gold);
+  outline: none;
+}
+.pn-dish-name {
+  font-size: 22px;
+}
+.pn-dish-meta {
+  font-size: 16px;
+  color: var(--gold);
+}
+.pn-dish-ing {
+  font-size: 16px;
+  opacity: 0.65;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* a saved dish picked in a food slot */
+.pn-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 8px 10px;
+  background: var(--glass-row);
+  border-left: 4px solid #f2994a;
+}
+.pn-pick .pn-dish-ing {
+  max-width: 100%;
+}
+
+.pn-hint {
+  font-size: 16px;
+  opacity: 0.6;
+}
+.pn-time {
+  flex: none;
+  max-width: 50%;
+}
