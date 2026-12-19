@@ -46,6 +46,87 @@
   color: var(--gold);
   border-bottom: 2px solid var(--line-hi);
 }
+/* weekly view: "copy this day" button in a day's header, and its menu */
+.tt-head {
+  position: relative;
+}
+.tt-copyday {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--text);
+  background: var(--glass-btn);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0.55;
+}
+.tt-head:hover .tt-copyday,
+.tt-copyday:focus-visible,
+.tt-copyday[data-open] {
+  opacity: 1;
+}
+.tt-copyday:hover:not(:disabled) {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.tt-copyday:disabled {
+  opacity: 0.2;
+  cursor: default;
+}
+.tt-copymenu {
+  position: absolute;
+  top: calc(100% - 4px);
+  right: 4px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+  padding: 4px;
+  gap: 2px;
+  text-align: left;
+  font-family: var(--font-ui);
+  background: #0e2016;
+  border: 2px solid var(--line-hi);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+.tt-copymenu-title {
+  padding: 4px 8px;
+  font-family: var(--font-px);
+  font-size: 9px;
+  color: var(--gold);
+}
+.tt-copymenu button {
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 20px;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.tt-copymenu button:hover,
+.tt-copymenu button:focus-visible {
+  background: var(--glass-btn);
+  color: var(--gold);
+}
+.tt-copymenu-all {
+  margin-top: 2px;
+  border-top: 1px solid var(--line) !important;
+}
+.tt-notice {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 20px;
+  background: var(--glass-row);
+  border: 2px solid var(--line);
+}
 .tt-corner {
   border-bottom: 2px solid var(--line-hi);
 }

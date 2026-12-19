@@ -238,6 +238,30 @@ export function TimetableView({ weekday }: { weekday?: number } = {}) {
   const [hover, setHover] = useState<Slot | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const cols = useRef<(HTMLDivElement | null)[]>([]);
+  // the day whose "copy this day" menu is open, and the result of the last copy
+  const [copyFrom, setCopyFrom] = useState<number | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (copyFrom === null) return;
+    const close = (e: Event) => {
+      if (!(e.target as HTMLElement).closest?.(".tt-copyday, .tt-copymenu"))
+        setCopyFrom(null);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setCopyFrom(null);
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [copyFrom]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(t);
+  }, [notice]);
 
   // today's column (0 = Monday); null on the server so nothing mismatches
   const todayWd = useSyncExternalStore(
@@ -313,6 +337,38 @@ export function TimetableView({ weekday }: { weekday?: number } = {}) {
       startTime: b.startTime,
       endTime: b.endTime,
     });
+  }
+
+  /**
+   * Copy every activity of one day onto other days. An activity whose time is already taken
+   * on the target day is skipped (nothing is replaced), and the notice says how many.
+   */
+  async function copyDay(from: number, targets: number[]) {
+    setCopyFrom(null);
+    const source = blocks.filter((b) => b.weekday === from);
+    const pending: BlockInput[] = [];
+    let skipped = 0;
+    for (const to of targets) {
+      for (const b of source) {
+        const copy: BlockInput = {
+          title: b.title,
+          weekday: to,
+          startTime: b.startTime,
+          endTime: b.endTime,
+        };
+        if ([...blocks, ...pending].some((o) => overlaps(o, copy))) skipped++;
+        else pending.push(copy);
+      }
+    }
+    const saved = (await Promise.all(pending.map((c) => add(c)))).filter(Boolean)
+      .length;
+    skipped += pending.length - saved;
+    const where =
+      targets.length === 1 ? DAY_NAMES[targets[0]] : `${targets.length} days`;
+    setNotice(
+      `Copied ${saved} ${saved === 1 ? "activity" : "activities"} from ${DAY_NAMES[from]} to ${where}.` +
+        (skipped ? ` ${skipped} skipped because that time was already taken.` : ""),
+    );
   }
 
   /** Pointer-down on a block: a click opens the editor, a drag moves it (Alt/Ctrl-drag copies it). */
@@ -484,6 +540,12 @@ export function TimetableView({ weekday }: { weekday?: number } = {}) {
         </button>
       </div>
 
+      {notice && (
+        <p className="tt-notice" role="status">
+          {notice}
+        </p>
+      )}
+
       <div className="tt-wrap">
         <div
           className="tt"
@@ -500,6 +562,57 @@ export function TimetableView({ weekday }: { weekday?: number } = {}) {
             >
               <span>{single ? DAY_NAMES[w] : DAYS[w]}</span>
               {w === todayWd && <small className="tt-today">Today</small>}
+              {/* weekly view only: copy this whole day to another day in one go */}
+              {!single && (
+                <>
+                  <button
+                    type="button"
+                    className="tt-copyday"
+                    data-open={copyFrom === w || undefined}
+                    disabled={!blocks.some((b) => b.weekday === w)}
+                    title={
+                      blocks.some((b) => b.weekday === w)
+                        ? `Copy all of ${DAY_NAMES[w]} to another day`
+                        : "Nothing to copy"
+                    }
+                    aria-label={`Copy all of ${DAY_NAMES[w]} to another day`}
+                    aria-expanded={copyFrom === w}
+                    onClick={() => setCopyFrom(copyFrom === w ? null : w)}
+                  >
+                    <Copy size={13} />
+                  </button>
+                  {copyFrom === w && (
+                    <div className="tt-copymenu" role="menu">
+                      <span className="tt-copymenu-title">Copy to</span>
+                      {shown
+                        .filter((d) => d !== w)
+                        .map((d) => (
+                          <button
+                            key={d}
+                            type="button"
+                            role="menuitem"
+                            onClick={() => void copyDay(w, [d])}
+                          >
+                            {DAY_NAMES[d]}
+                          </button>
+                        ))}
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="tt-copymenu-all"
+                        onClick={() =>
+                          void copyDay(
+                            w,
+                            shown.filter((d) => d !== w),
+                          )
+                        }
+                      >
+                        All other days
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           ))}
 
