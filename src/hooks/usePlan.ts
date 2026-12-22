@@ -1,23 +1,24 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
+import { useRemote } from "./useRemote";
 import { api } from "@/lib/client";
 import type { PlanInput, PlanItem, PlanKind } from "@/lib/plan";
 
+const pickItems = (r: { items: PlanItem[] }) => r.items;
+
 /** One repeating weekly plan (workouts or food). save resolves to false when the save failed. */
 export function usePlan(kind: PlanKind) {
-  const [items, setItems] = useState<PlanItem[]>([]);
-  const [tick, setTick] = useState(0);
-  const reload = useCallback(() => setTick((n) => n + 1), []);
-
-  useEffect(() => {
-    let off = false;
-    api<{ items: PlanItem[] }>(`/api/plan?kind=${kind}`).then((r) => {
-      if (!off && r) setItems(r.items);
-    });
-    return () => {
-      off = true;
-    };
-  }, [kind, tick]);
+  const {
+    data: items,
+    setData: setItems,
+    loading,
+    reload,
+  } = useRemote<{ items: PlanItem[] }, PlanItem[]>(
+    `plan-${kind}`,
+    `/api/plan?kind=${kind}`,
+    [],
+    pickItems,
+  );
 
   const save = useCallback(async (input: PlanInput) => {
     const r = await api<{ item: PlanItem }>("/api/plan", {
@@ -32,7 +33,7 @@ export function usePlan(kind: PlanKind) {
         r.item,
       ]);
     return r !== null;
-  }, []);
+  }, [setItems]);
 
   const remove = useCallback(
     async (id: string) => {
@@ -42,8 +43,8 @@ export function usePlan(kind: PlanKind) {
       });
       if (!r) reload();
     },
-    [reload],
+    [reload, setItems],
   );
 
-  return { items, save, remove, reload };
+  return { items, loading, save, remove, reload };
 }

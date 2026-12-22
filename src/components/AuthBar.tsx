@@ -1,14 +1,19 @@
 "use client";
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Settings } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import "./planner.css";
-import { SettingsModal } from "./SettingsModal";
+// the settings pop-up is only needed once opened, so it is not part of every page's first download
+const SettingsModal = dynamic(
+  () => import("./SettingsModal").then((m) => m.SettingsModal),
+  { ssr: false },
+);
 
-// public/logo.<ext>: tries each extension until one loads
-const LOGO_EXTS = ["png", "svg", "webp", "jpg"];
+// public/logo.<ext>: tries each extension until one loads (webp first: the png is 1 MB)
+const LOGO_EXTS = ["webp", "png", "svg", "jpg"];
 
 function Logo() {
   const [i, setI] = useState(0);
@@ -17,6 +22,9 @@ function Logo() {
     // eslint-disable-next-line @next/next/no-img-element
     <img
       className="pl-logo"
+      width={192}
+      height={64}
+      fetchPriority="high"
       src={`/logo.${LOGO_EXTS[i]}`}
       alt="Kaizen"
       ref={(el) => {

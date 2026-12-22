@@ -1,17 +1,20 @@
 import "./newt.css";
 import type { ReactNode } from "react";
+import { preload } from "react-dom";
+
+const BACKDROP = "/Background/wide_forest.webp";
 
 /** Forest background + glass card, shared by every page. */
 export function PageShell({ children }: { children: ReactNode }) {
+  preload(BACKDROP, { as: "image", fetchPriority: "high" });
   return (
     <main className="nt-page">
-      {/* whole-page background; the second path is a fallback if the file sits in /public directly */}
+      {/* whole-page background */}
       <div
         className="nt-backdrop"
         aria-hidden="true"
         style={{
-          backgroundImage:
-            "url(/Background/wide_forest.png), url(/wide_forest.png)",
+          backgroundImage: `url(${BACKDROP})`,
         }}
       />
       <div className="nt-card">{children}</div>

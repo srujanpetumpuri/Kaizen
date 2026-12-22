@@ -271,3 +271,36 @@
   flex: none;
   max-width: 50%;
 }
+
+/* "delete this whole day" in a day's header */
+.pn-head {
+  position: relative;
+}
+.pn-clearday {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0.35;
+}
+.pn-head:hover .pn-clearday,
+.pn-clearday:focus-visible {
+  opacity: 1;
+}
+.pn-clearday:hover:not(:disabled) {
+  background: var(--fail-dark);
+  color: #ff9c8a;
+}
+.pn-clearday:disabled {
+  opacity: 0.12;
+  cursor: default;
+}

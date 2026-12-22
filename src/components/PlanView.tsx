@@ -1,4 +1,5 @@
 "use client";
+import { Loader } from "@/components/Loader";
 import "./plan.css";
 import {
   useEffect,
@@ -8,6 +9,7 @@ import {
   type CSSProperties,
   type FormEvent,
 } from "react";
+import { Trash2 } from "lucide-react";
 import { usePlan } from "@/hooks/usePlan";
 import { useDishes } from "@/hooks/useDishes";
 import { sameName, type Dish } from "@/lib/dish";
@@ -167,7 +169,7 @@ export function PlanView({
   weekday?: number;
 }) {
   const plan = PLANS[kind];
-  const { items, save, remove, reload } = usePlan(kind);
+  const { items, loading, save, remove, reload } = usePlan(kind);
   // the saved dishes: only food has them
   const store = useDishes(kind === "food");
   const [listOpen, setListOpen] = useState(false);
@@ -183,6 +185,15 @@ export function PlanView({
     () => (new Date().getDay() + 6) % 7,
     () => null,
   );
+
+  /** Deletes every square of one day, after asking. */
+  function clearDay(day: number) {
+    const mine = items.filter((i) => i.weekday === day);
+    if (!mine.length) return;
+    const what = `${mine.length} ${mine.length === 1 ? "entry" : "entries"}`;
+    if (!window.confirm(`Delete all ${what} on ${DAY_NAMES[day]}?`)) return;
+    mine.forEach((i) => void remove(i.id));
+  }
 
   const itemAt = (c: Cell) =>
     items.find((i) => i.weekday === c.weekday && i.slot === c.slot);
@@ -206,7 +217,12 @@ export function PlanView({
   }
 
   return (
-    <div className="pn-view" style={{ "--c": plan.color } as CSSProperties}>
+    <div
+      className="pn-view"
+      style={{ "--c": plan.color } as CSSProperties}
+      aria-busy={loading || undefined}
+    >
+      {loading && <Loader />}
       <div className="pn-bar">
         <p className="tt-hint">
           <b className="pn-name">{plan.label}</b> · Click a square to plan it. It
@@ -243,6 +259,20 @@ export function PlanView({
             <div key={w} className="pn-head" data-today={w === todayWd || undefined}>
               {single ? DAY_NAMES[w] : DAYS[w]}
               {w === todayWd && <small className="tt-today">Today</small>}
+              <button
+                type="button"
+                className="pn-clearday"
+                disabled={!items.some((i) => i.weekday === w)}
+                title={
+                  items.some((i) => i.weekday === w)
+                    ? `Delete everything on ${DAY_NAMES[w]}`
+                    : "Nothing to delete"
+                }
+                aria-label={`Delete everything on ${DAY_NAMES[w]}`}
+                onClick={() => clearDay(w)}
+              >
+                <Trash2 size={13} />
+              </button>
             </div>
           ))}
           {plan.slots.map((s) => (

@@ -1,11 +1,14 @@
 "use client";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import { authClient } from "@/lib/auth-client";
 import { api } from "@/lib/client";
 import { today } from "@/lib/dates";
 import { useReminders } from "@/hooks/useReminders";
 import { minutesOf, type ReviewKind } from "@/lib/reminders";
-import { EveningReview, MorningBrief } from "./ReviewDialogs";
+// the two pop-ups are only needed when one is due, so they load on demand
+const EveningReview = dynamic(() => import("./ReviewDialogs").then((m) => m.EveningReview), { ssr: false });
+const MorningBrief = dynamic(() => import("./ReviewDialogs").then((m) => m.MorningBrief), { ssr: false });
 
 // the local date and minute of the day, as one string ("2026-12-11|1260"); null while prerendering
 const clockNow = () => {
