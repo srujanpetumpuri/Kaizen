@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
+import { useRemote } from "./useRemote";
 import { api } from "@/lib/client";
 import type { Block, BlockInput } from "@/lib/timetable";
 
@@ -8,22 +9,22 @@ const sorted = (bs: Block[]) =>
     (a, b) => a.weekday - b.weekday || a.startTime.localeCompare(b.startTime),
   );
 
+const pickBlocks = (r: { blocks: Block[] }) => sorted(r.blocks);
+
 /** The user's repeating weekly timetable. add/update resolve to false when the save failed. */
 export function useTimetable(enabled: boolean) {
-  const [blocks, setBlocks] = useState<Block[]>([]);
-  const [tick, setTick] = useState(0);
-  const reload = useCallback(() => setTick((n) => n + 1), []);
-
-  useEffect(() => {
-    if (!enabled) return;
-    let off = false;
-    api<{ blocks: Block[] }>("/api/timetable").then((r) => {
-      if (!off && r) setBlocks(sorted(r.blocks));
-    });
-    return () => {
-      off = true;
-    };
-  }, [enabled, tick]);
+  const {
+    data: blocks,
+    setData: setBlocks,
+    loading,
+    reload,
+  } = useRemote<{ blocks: Block[] }, Block[]>(
+    "timetable",
+    "/api/timetable",
+    [],
+    pickBlocks,
+    enabled,
+  );
 
   const add = useCallback(async (input: BlockInput) => {
     const r = await api<{ block: Block }>("/api/timetable", {
@@ -32,7 +33,7 @@ export function useTimetable(enabled: boolean) {
     });
     if (r) setBlocks((bs) => sorted([...bs, r.block]));
     return r !== null;
-  }, []);
+  }, [setBlocks]);
 
   // optimistic, so a dragged block stays where it was dropped; a failed save reloads the truth
   const update = useCallback(
@@ -49,7 +50,7 @@ export function useTimetable(enabled: boolean) {
       else reload();
       return r !== null;
     },
-    [reload],
+    [reload, setBlocks],
   );
 
   const remove = useCallback(
@@ -60,8 +61,8 @@ export function useTimetable(enabled: boolean) {
       });
       if (!r) reload();
     },
-    [reload],
+    [reload, setBlocks],
   );
 
-  return { blocks, add, update, remove };
+  return { blocks, loading, add, update, remove };
 }

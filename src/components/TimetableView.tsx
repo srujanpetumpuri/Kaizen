@@ -1,4 +1,5 @@
 "use client";
+import { Loader } from "@/components/Loader";
 import "./timetable.css";
 import {
   Fragment,
@@ -11,7 +12,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { Copy, Plus } from "lucide-react";
+import { Copy, Plus, Trash2 } from "lucide-react";
 import { useTimetable } from "@/hooks/useTimetable";
 import { useTimetableHours } from "@/hooks/useTimetableHours";
 import { fmtTime } from "@/lib/dates";
@@ -230,7 +231,7 @@ type Drag = {
  * drag a block to move it (hold Alt/Ctrl to drop a copy instead), or use its copy button.
  */
 export function TimetableView({ weekday }: { weekday?: number } = {}) {
-  const { blocks, add, update, remove } = useTimetable(true);
+  const { blocks, loading, add, update, remove } = useTimetable(true);
   // all seven days, or just one when `weekday` (0 = Monday) is given
   const single = weekday !== undefined;
   const shown = single ? [weekday] : DAYS.map((_, i) => i);
@@ -371,6 +372,17 @@ export function TimetableView({ weekday }: { weekday?: number } = {}) {
     );
   }
 
+  /** Deletes every activity of one day, after asking. */
+  function clearDay(day: number) {
+    setCopyFrom(null);
+    const ids = blocks.filter((b) => b.weekday === day).map((b) => b.id);
+    if (!ids.length) return;
+    const what = `${ids.length} ${ids.length === 1 ? "activity" : "activities"}`;
+    if (!window.confirm(`Delete all ${what} on ${DAY_NAMES[day]}?`)) return;
+    ids.forEach((id) => void remove(id));
+    setNotice(`Deleted ${what} from ${DAY_NAMES[day]}.`);
+  }
+
   /** Pointer-down on a block: a click opens the editor, a drag moves it (Alt/Ctrl-drag copies it). */
   function beginDrag(e: ReactPointerEvent, b: Block) {
     if (e.button !== 0 || (e.target as HTMLElement).closest(".tt-dup")) return;
@@ -486,7 +498,8 @@ export function TimetableView({ weekday }: { weekday?: number } = {}) {
   };
 
   return (
-    <div className="tt-view">
+    <div className="tt-view" aria-busy={loading || undefined}>
+      {loading && <Loader />}
       <div className="tt-bar">
         <p className="tt-hint">
           {blocks.length
@@ -495,6 +508,16 @@ export function TimetableView({ weekday }: { weekday?: number } = {}) {
               : "Click an empty hour to add, a block to edit it. Drag to move (snaps to the hour, Shift for finer), Alt-drag to copy."
             : "Click an hour to add an activity. It repeats every week."}
         </p>
+        {single && blocks.some((b) => b.weekday === weekday) && (
+          <button
+            type="button"
+            className="nt-btn pl-small tt-delete"
+            title={`Delete all of ${DAY_NAMES[weekday]}'s activities`}
+            onClick={() => clearDay(weekday)}
+          >
+            Clear day
+          </button>
+        )}
         <div className="tt-range">
           <label className="tt-range-field">
             <span className="tt-label">Hours from</span>
@@ -559,6 +582,7 @@ export function TimetableView({ weekday }: { weekday?: number } = {}) {
               key={DAYS[w]}
               className="tt-head"
               data-today={w === todayWd || undefined}
+              data-tools={!single || undefined}
             >
               <span>{single ? DAY_NAMES[w] : DAYS[w]}</span>
               {w === todayWd && <small className="tt-today">Today</small>}
@@ -580,6 +604,20 @@ export function TimetableView({ weekday }: { weekday?: number } = {}) {
                     onClick={() => setCopyFrom(copyFrom === w ? null : w)}
                   >
                     <Copy size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    className="tt-clearday"
+                    disabled={!blocks.some((b) => b.weekday === w)}
+                    title={
+                      blocks.some((b) => b.weekday === w)
+                        ? `Clear all of ${DAY_NAMES[w]}`
+                        : "Nothing to clear"
+                    }
+                    aria-label={`Clear all of ${DAY_NAMES[w]}`}
+                    onClick={() => clearDay(w)}
+                  >
+                    <Trash2 size={13} />
                   </button>
                   {copyFrom === w && (
                     <div className="tt-copymenu" role="menu">
@@ -608,6 +646,14 @@ export function TimetableView({ weekday }: { weekday?: number } = {}) {
                         }
                       >
                         All other days
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="tt-copymenu-clear"
+                        onClick={() => clearDay(w)}
+                      >
+                        Clear this day
                       </button>
                     </div>
                   )}

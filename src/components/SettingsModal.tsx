@@ -1,4 +1,5 @@
 "use client";
+import { clearCache } from "@/lib/cache";
 import "./settings.css";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -288,7 +289,10 @@ function AccountTab() {
       <button
         type="button"
         className="nt-btn pl-small"
-        onClick={() => authClient.signOut()}
+        onClick={() => {
+          clearCache();
+          void authClient.signOut();
+        }}
       >
         Sign out
       </button>

@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { preload } from "react-dom";
 
 /* Newt animation + parallax background (moved out of page.tsx, unchanged logic).
-   Needs in /public: Newt/NewtIdle.png, NewtRunning2.png, NewtColapses.png
-   and Background/first|second|third|last.png */
+   Needs in /public: Newt/NewtIdle.webp, NewtRunning2.webp, NewtColapses.webp
+   and Background/first|second|third|last.webp (WebP: about a tenth the size of the PNGs) */
 
 type SheetConfig = {
   src: string;
@@ -12,48 +13,55 @@ type SheetConfig = {
   frames: number; // read left→right, top→bottom
   fps: number;
   loop: boolean; // false = play once, hold the last frame
+  ratio: number; // width / height of one frame; used until the sheet has loaded, so the first paint is right
 };
 
 const RUNNING: SheetConfig = {
-  src: "/Newt/NewtRunning2.png",
+  src: "/Newt/NewtRunning2.webp",
   columns: 4,
   rows: 2,
   frames: 8,
   fps: 10,
   loop: true,
+  ratio: 0.75,
 };
 const IDLE: SheetConfig = {
-  src: "/Newt/NewtIdle.png",
+  src: "/Newt/NewtIdle.webp",
   columns: 4,
   rows: 2,
   frames: 8,
   fps: 6,
   loop: true,
+  ratio: 0.75,
 };
 const COLLAPSE: SheetConfig = {
-  src: "/Newt/NewtColapses.png",
+  src: "/Newt/NewtColapses.webp",
   columns: 4,
   rows: 2,
   frames: 8,
   fps: 8,
   loop: false,
+  ratio: 0.75,
 };
-/** Spider that chases Newt while he runs: public/spider/run.png, 6 columns × 2 rows. */
+/** Spider that chases Newt while he runs: public/spider/run2.webp, 6 columns × 2 rows. */
 const SPIDER: SheetConfig = {
-  src: "/spider/run2.png",
+  src: "/spider/run2.webp",
   columns: 6,
   rows: 2,
   frames: 12,
   fps: 12,
   loop: true,
+  ratio: 1,
 };
 
-/** back → front. speed = px per second while running. */
+/** back → front. speed = px per second while running. ratio = image width / height (known up
+ *  front so the layers are in the first HTML instead of appearing after the JavaScript has run;
+ *  if you swap the art for a different shape the real size still takes over once it loads). */
 const LAYERS = [
-  { src: "/Background/last.png", speed: 8 },
-  { src: "/Background/third.png", speed: 24 },
-  { src: "/Background/second.png", speed: 60 },
-  { src: "/Background/first.png", speed: 140 },
+  { src: "/Background/last.webp", speed: 8, ratio: 2172 / 724 },
+  { src: "/Background/third.webp", speed: 24, ratio: 3256 / 768 },
+  { src: "/Background/second.webp", speed: 60, ratio: 3256 / 768 },
+  { src: "/Background/first.webp", speed: 140, ratio: 3256 / 768 },
 ];
 
 const STAGE_HEIGHT = 340; // px, keep in sync with .nt-stage in newt.css
@@ -66,15 +74,17 @@ export type NewtMode = "idle" | "running" | "collapse";
 function ParallaxLayer({
   src,
   speed,
+  ratio,
   running,
   z,
 }: {
   src: string;
   speed: number;
+  ratio: number;
   running: boolean;
   z: number;
 }) {
-  const [tile, setTile] = useState<number | null>(null);
+  const [tile, setTile] = useState<number>(ratio * STAGE_HEIGHT);
 
   useEffect(() => {
     let cancelled = false;
@@ -108,8 +118,6 @@ function ParallaxLayer({
     return () => cancelAnimationFrame(raf);
   }, [tile, running, speed]);
 
-  if (!tile) return null;
-
   return (
     <div
       ref={el}
@@ -136,7 +144,7 @@ function Sprite({
   flip?: boolean;
 }) {
   const [frame, setFrame] = useState(0);
-  const [aspect, setAspect] = useState<number | null>(null);
+  const [aspect, setAspect] = useState<number>(sheet.ratio);
   const [missing, setMissing] = useState(false);
 
   useEffect(() => {
@@ -195,13 +203,12 @@ function Sprite({
       aria-label={label}
       style={{
         height,
-        width: aspect ? height * aspect : height,
+        width: height * aspect,
         backgroundImage: `url(${sheet.src})`,
         backgroundRepeat: "no-repeat",
         backgroundSize: `${sheet.columns * 100}% ${sheet.rows * 100}%`,
         backgroundPosition: `${x}% ${y}%`,
         imageRendering: "pixelated",
-        visibility: aspect ? "visible" : "hidden",
         transform: flip ? "scaleX(-1)" : undefined,
       }}
     />
@@ -217,6 +224,14 @@ export function NewtStage({
   overlay?: ReactNode;
   topBar?: ReactNode;
 }) {
+  const [spiderReady, setSpiderReady] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSpiderReady(true), mode === "running" ? 0 : 3000);
+    return () => clearTimeout(t);
+  }, [mode]);
+  // ask for the artwork as soon as the HTML arrives, not after the JavaScript has run
+  for (const l of LAYERS) preload(l.src, { as: "image", fetchPriority: "high" });
+  preload(IDLE.src, { as: "image" });
   const sheet = { running: RUNNING, collapse: COLLAPSE, idle: IDLE }[mode];
   const label = {
     running: "Newt running",
@@ -230,6 +245,7 @@ export function NewtStage({
           key={l.src}
           src={l.src}
           speed={l.speed}
+          ratio={l.ratio}
           running={mode === "running"}
           z={i + 1}
         />
@@ -242,12 +258,15 @@ export function NewtStage({
         data-active={mode === "running" || undefined}
         aria-hidden="true"
       >
-        <Sprite
-          sheet={SPIDER}
-          label="Spider chasing Newt"
-          height={SPIDER_HEIGHT}
-          flip={SPIDER_FLIP}
-        />
+        {/* its picture is only fetched once the first screen is done, or Newt starts running */}
+        {spiderReady && (
+          <Sprite
+            sheet={SPIDER}
+            label="Spider chasing Newt"
+            height={SPIDER_HEIGHT}
+            flip={SPIDER_FLIP}
+          />
+        )}
       </div>
       <div className="nt-actor">
         {/* key restarts the animation whenever the sheet changes */}
